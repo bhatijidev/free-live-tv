@@ -39,3 +39,4 @@ Made with ❤️ from India
 - **Deep Edit panel:** brightness, contrast, saturation, hue, warmth sliders — saved on device
 - **More:** prev/next channel, speed, fit/fill/stretch, screenshot, sleep timer, share link,
   live stats (resolution/bandwidth/buffer), keyboard shortcuts (←/→/F/M), HD-only filter, sort A–Z/HD
+- **Mobile gestures:** swipe up/down on the **left side** of the video for brightness, on the **right side** for volume up to **200%** (indicator shows in the middle)

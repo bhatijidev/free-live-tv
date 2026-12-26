@@ -34,6 +34,10 @@ import android.view.TextureView;
 import android.graphics.SurfaceTexture;
 import android.view.Surface;
 import android.media.MediaPlayer;
+import android.media.AudioManager;
+import android.content.Context;
+import android.view.MotionEvent;
+import android.provider.Settings;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.RenderEffect;
@@ -131,7 +135,12 @@ public class MainActivity extends Activity {
     MediaPlayer mp;
     Surface surface;
     String pendingUrl;
-    TextView qBadge, bufText;
+    TextView qBadge, bufText, gestureInd, gestureHint;
+    AudioManager audioMgr;
+    int volumePercent = 100; // 0-200, above 100 = loudness boost
+    float gestureStartY, gestureStartBright;
+    int gestureStartVol;
+    boolean gestureLeft, gestureMoved;
     LinearLayout qualityRow;
     final List<int[]> variantInfo = new ArrayList<>(); // height, bandwidth
     final List<String> variantUrls = new ArrayList<>();
@@ -220,6 +229,30 @@ public class MainActivity extends Activity {
                 Gravity.TOP | Gravity.END);
         qp.topMargin = dp(10); qp.rightMargin = dp(10);
         playerBox.addView(qBadge, qp);
+        gestureInd = tv("", 17, Color.WHITE, true);
+        gestureInd.setGravity(Gravity.CENTER);
+        gestureInd.setBackground(bg(Color.argb(205, 10, 12, 20), 18, Color.argb(90,255,255,255)));
+        gestureInd.setPadding(dp(24), dp(16), dp(24), dp(16));
+        FrameLayout.LayoutParams gp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        playerBox.addView(gestureInd, gp);
+        gestureInd.setVisibility(View.GONE);
+        gestureHint = tv("☀️ Left side swipe = Brightness  ·  🔊 Right side swipe = Volume up to 200%", 11, Color.WHITE, true);
+        gestureHint.setGravity(Gravity.CENTER);
+        gestureHint.setBackground(bg(Color.argb(160,0,0,0), 999, 0));
+        gestureHint.setPadding(dp(14), dp(6), dp(14), dp(6));
+        FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+        hp.bottomMargin = dp(58); hp.leftMargin = dp(10); hp.rightMargin = dp(10);
+        playerBox.addView(gestureHint, hp);
+        handler.postDelayed(() -> { if (gestureHint != null) gestureHint.setVisibility(View.GONE); }, 6000);
+        audioMgr = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (audioMgr != null) {
+            int maxV = audioMgr.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            int curV = audioMgr.getStreamVolume(AudioManager.STREAM_MUSIC);
+            volumePercent = maxV > 0 ? Math.round(curV * 100f / maxV) : 100;
+        }
         // YouTube-style overlay controller on the video
         LinearLayout ovTop = new LinearLayout(this);
         ovTop.setOrientation(LinearLayout.HORIZONTAL);
@@ -278,10 +311,46 @@ public class MainActivity extends Activity {
             }
             public void onSurfaceTextureUpdated(SurfaceTexture st) {}
         });
-        video.setOnClickListener(v -> {
-            boolean show = overlayBar.getVisibility() != View.VISIBLE;
-            overlayBar.setVisibility(show ? View.VISIBLE : View.GONE);
-            if (show) scheduleOverlayHide();
+        video.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    gestureStartY = e.getY();
+                    gestureLeft = e.getX() < v.getWidth() / 2f;
+                    gestureStartBright = currentBrightness();
+                    gestureStartVol = volumePercent;
+                    gestureMoved = false;
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float dy = e.getY() - gestureStartY;
+                    if (!gestureMoved && Math.abs(dy) < dp(14)) return true;
+                    gestureMoved = true;
+                    if (gestureHint != null) gestureHint.setVisibility(View.GONE);
+                    float delta = (-dy / Math.max(1, v.getHeight())) * 150f;
+                    if (gestureLeft) {
+                        float br = Math.max(0.01f, Math.min(1f, gestureStartBright + delta / 100f));
+                        android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                        lp.screenBrightness = br;
+                        getWindow().setAttributes(lp);
+                        showGestureInd(true, Math.round(br * 100));
+                    } else {
+                        setVolumePercent(Math.round(gestureStartVol + delta));
+                        showGestureInd(false, volumePercent);
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                    if (!gestureMoved) {
+                        boolean show = overlayBar.getVisibility() != View.VISIBLE;
+                        overlayBar.setVisibility(show ? View.VISIBLE : View.GONE);
+                        if (show) scheduleOverlayHide();
+                    }
+                    gestureMoved = false;
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    gestureMoved = false;
+                    return true;
+            }
+            return false;
         });
 
         // Now playing bar
@@ -517,8 +586,44 @@ public class MainActivity extends Activity {
                 eq.setBandLevel(b, level);
             }
             bassBoost.setStrength((short) (audioPreset == 2 ? 900 : audioPreset == 3 ? 500 : 0));
-            loudness.setTargetGain(audioPreset == 3 ? 900 : audioPreset == 1 ? 400 : 0);
+            int presetGain = audioPreset == 3 ? 900 : audioPreset == 1 ? 400 : 0;
+            int boostGain = volumePercent > 100 ? Math.min(1500, (volumePercent - 100) * 15) : 0;
+            loudness.setTargetGain(Math.max(presetGain, boostGain));
         } catch (Exception ignored) {}
+    }
+
+    float currentBrightness() {
+        float br = getWindow().getAttributes().screenBrightness;
+        if (br >= 0) return br;
+        try {
+            int sys = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS);
+            return Math.max(0.05f, Math.min(1f, sys / 255f));
+        } catch (Exception e) { return 0.7f; }
+    }
+
+    /** Volume 0-200%: 0-100 system volume, 100-200 loudness boost on top. */
+    void setVolumePercent(int pct) {
+        volumePercent = Math.max(0, Math.min(200, pct));
+        if (audioMgr != null) {
+            int maxV = audioMgr.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            int target = Math.round(maxV * Math.min(100, volumePercent) / 100f);
+            try { audioMgr.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0); } catch (Exception ignored) {}
+        }
+        applyAudio(); // applies / removes the >100% loudness boost
+    }
+
+    final Runnable hideGestureInd = () -> { if (gestureInd != null) gestureInd.setVisibility(View.GONE); };
+    void showGestureInd(boolean brightness, int pct) {
+        if (gestureInd == null) return;
+        int max = brightness ? 100 : 200;
+        int filled = Math.round(10f * Math.min(max, pct) / max);
+        StringBuilder bar = new StringBuilder();
+        for (int i = 0; i < 10; i++) bar.append(i < filled ? "█" : "░");
+        gestureInd.setText((brightness ? "☀️\nBrightness" : (pct == 0 ? "🔇\nVolume" : "🔊\nVolume"))
+                + "\n" + pct + "%\n" + bar);
+        gestureInd.setVisibility(View.VISIBLE);
+        handler.removeCallbacks(hideGestureInd);
+        handler.postDelayed(hideGestureInd, 850);
     }
 
     void toggleFullscreen() {
