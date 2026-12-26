@@ -27,6 +27,23 @@ header{position:sticky;top:0;z-index:50;background:rgba(11,14,23,.94);backdrop-f
 .search{flex:1;min-width:180px;display:flex;gap:8px}
 .search input,.search select{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:11px 14px;font-size:15px;outline:none}
 .search input{flex:1;min-width:0}
+.qwrap{position:relative;flex:1;min-width:0;display:flex}
+.qwrap input{width:100%}
+.qdrop{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:90;background:#121830;border:1px solid #34406b;border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.6);overflow:hidden auto;max-height:min(62vh,430px);display:none}
+.qdrop.show{display:block}
+.qdrop .qh{padding:9px 14px 5px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
+.qitem{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid rgba(52,64,107,.45);color:var(--text);padding:9px 12px;cursor:pointer;font:inherit}
+.qitem:first-of-type{border-top:0}
+.qitem:hover,.qitem.sel{background:#1d2749}
+.qitem .qlogo{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;background:#fff;border-radius:9px;overflow:hidden;font-size:19px}
+.qitem .qlogo img{max-width:92%;max-height:38px;object-fit:contain}
+.qitem .qtxt{flex:1;min-width:0}
+.qitem .qname{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qitem .qname mark{background:transparent;color:#ff8a90}
+.qitem .qmeta{color:var(--muted);font-size:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qitem .qplay{flex:0 0 auto;background:var(--red);color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:6px 11px}
+.qitem .qok{color:#35d07f;font-weight:700}
+.qempty{padding:14px;color:var(--muted);font-size:13px}
 .search input:focus,.search select:focus{border-color:var(--red)}
 .btn{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
 .btn.on{background:var(--red);border-color:var(--red);color:#fff}
@@ -204,7 +221,7 @@ footer b{color:var(--text)}
     <div class="logo"><div class="mark">▶</div>Free&nbsp;<span>Live TV</span></div>
     <div class="live-dot"><i></i>LIVE</div>
     <div class="search">
-      <input id="q" type="search" placeholder="Search channels… e.g. Aaj Tak, DD, music" autocomplete="off">
+      <div class="qwrap"><input id="q" type="search" placeholder="Search channels… e.g. Aaj Tak, DD, music" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qDrop" aria-autocomplete="list"><div id="qDrop" class="qdrop" role="listbox" aria-label="Channel suggestions"></div></div>
       <select id="src" title="Channel list — source chuno">
         <optgroup label="📺 TV — Country ke hisaab se">
         <option value="countries/in">🇮🇳 India</option>
@@ -900,7 +917,98 @@ $('nowFav').onclick=()=>{
   saveFavs();$('nowFav').classList.toggle('on',favs.has(current.url));apply();
 };
 $('favToggle').onclick=()=>{favOnly=!favOnly;settings.favOnly=favOnly;saveSettings();$('favToggle').classList.toggle('on',favOnly);apply();buildSuggestions()};
-let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{apply();buildSuggestions()},140)};
+/* ---------- 🔎 Search dropdown: type karo, suggestion dabao, seedha chalega ---------- */
+let qt,qPicks=[],qSel=-1;
+function qScore(c,q){
+  const n=c.name.toLowerCase();let s=0;
+  if(!q){ if(favs.has(c.url))s+=60; if(workingUrls.has(c.url))s+=40; if(/news/i.test(c.cat))s+=12; }
+  else{
+    if(n===q)s+=120; else if(n.startsWith(q))s+=90;
+    else if(n.split(/[^a-z0-9]+/).some(w=>w.startsWith(q)))s+=65;
+    else if(n.includes(q))s+=45;
+    else if((c.cat||'').toLowerCase().includes(q))s+=18;
+    else return -999;
+    if(workingUrls.has(c.url))s+=22;
+    if(favs.has(c.url))s+=16;
+    if(/720|1080|4K/.test(c.q))s+=5;
+  }
+  if(deadUrls.has(c.url))s-=70;
+  if(current&&c.url===current.url)s-=25;
+  return s;
+}
+function qHighlight(name,q){
+  const i=q?name.toLowerCase().indexOf(q):-1;
+  if(i<0)return document.createTextNode(name);
+  const f=document.createDocumentFragment();
+  f.append(name.slice(0,i));
+  const m=document.createElement('mark');m.textContent=name.slice(i,i+q.length);f.append(m,name.slice(i+q.length));
+  return f;
+}
+function hideQDrop(){const d=$('qDrop');d.classList.remove('show');d.innerHTML='';qPicks=[];qSel=-1;$('q').setAttribute('aria-expanded','false')}
+function showQDrop(){
+  const q=$('q').value.trim().toLowerCase(),d=$('qDrop');
+  const pool=all.filter(c=>adultMode||!/adult|xxx|18\+/i.test(c.cat+' '+c.name));
+  const scored=pool.map(c=>({c,s:qScore(c,q)})).filter(x=>x.s>-900).sort((a,b)=>b.s-a.s||a.c.name.localeCompare(b.c.name));
+  const seen=new Set();qPicks=[];
+  for(const {c} of scored){
+    const k=c.name.toLowerCase();if(seen.has(k))continue;seen.add(k);qPicks.push(c);
+    if(qPicks.length>=9)break;
+  }
+  qSel=qPicks.length?0:-1;
+  d.innerHTML='';
+  const h=document.createElement('div');h.className='qh';
+  h.textContent=q?('👇 Dabao, seedha chalega — '+qPicks.length+' suggestion'):'⭐ Pasandeeda / chalne wale channel — dabao, seedha chalega';
+  d.appendChild(h);
+  if(!qPicks.length){
+    const e=document.createElement('div');e.className='qempty';
+    e.textContent=all.length?'Koi channel nahi mila. Dusra naam likho, ya upar se country / language badlo.':'Channel list load ho rahi hai…';
+    d.appendChild(e);
+  }
+  qPicks.forEach((c,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='qitem'+(i===qSel?' sel':'');
+    b.setAttribute('role','option');b.setAttribute('aria-selected',i===qSel?'true':'false');
+    const lg=document.createElement('span');lg.className='qlogo';
+    if(c.logo){const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=c.logo;im.onerror=()=>{lg.textContent=/radio/i.test(c.cat)?'📻':/🎬|movie|film/i.test(c.cat)?'🎬':'📺'};lg.appendChild(im)}
+    else lg.textContent=/radio/i.test(c.cat)?'📻':/🎬|movie|film/i.test(c.cat)?'🎬':'📺';
+    const tx=document.createElement('span');tx.className='qtxt';
+    const nm=document.createElement('div');nm.className='qname';nm.appendChild(qHighlight(c.name,q));
+    if(favs.has(c.url))nm.append(' ★');
+    const mt=document.createElement('div');mt.className='qmeta';
+    mt.textContent=c.cat+(c.q?' · '+c.q:'')+(deadUrls.has(c.url)?' · ✕ Offline':'');
+    if(workingUrls.has(c.url)){const ok=document.createElement('span');ok.className='qok';ok.textContent=' · ✓ Working';mt.appendChild(ok)}
+    tx.append(nm,mt);
+    const pl=document.createElement('span');pl.className='qplay';pl.textContent='▶ Play';
+    b.append(lg,tx,pl);
+    b.onmousedown=ev=>ev.preventDefault(); /* input focus bana rahe, click pakka lage */
+    b.onclick=()=>pickQ(c);
+    b.onmouseenter=()=>setQSel(i);
+    d.appendChild(b);
+  });
+  d.classList.add('show');$('q').setAttribute('aria-expanded','true');
+}
+function setQSel(i){
+  qSel=i;
+  [...$('qDrop').querySelectorAll('.qitem')].forEach((el,j)=>{
+    el.classList.toggle('sel',j===i);el.setAttribute('aria-selected',j===i?'true':'false');
+    if(j===i)el.scrollIntoView({block:'nearest'});
+  });
+}
+function pickQ(c){
+  $('q').value=c.name;hideQDrop();apply();buildSuggestions();
+  autoSkipCount=0;play(c,true);
+}
+$('q').oninput=()=>{showQDrop();clearTimeout(qt);qt=setTimeout(()=>{apply();buildSuggestions()},140)};
+$('q').onfocus=()=>showQDrop();
+$('q').onkeydown=e=>{
+  const open=$('qDrop').classList.contains('show');
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();if(!open){showQDrop();return}
+    if(qPicks.length)setQSel((qSel+(e.key==='ArrowDown'?1:-1)+qPicks.length)%qPicks.length);
+  }else if(e.key==='Enter'){
+    if(open&&qSel>=0&&qPicks[qSel]){e.preventDefault();pickQ(qPicks[qSel])}
+  }else if(e.key==='Escape'){hideQDrop()}
+};
+document.addEventListener('click',e=>{if(!e.target.closest('.qwrap'))hideQDrop()});
 $('src').onchange=e=>{adultMode=false;$('adultBar').classList.remove('show');cat='All';settings.source=e.target.value;settings.cat='All';saveSettings();load(e.target.value)};
 $('langSel').onchange=e=>applyLanguage(e.target.value);
 $('pipBtn').onclick=async()=>{try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else await video.requestPictureInPicture()}catch(e){setStatus('Mini player is not supported in this browser.')}};

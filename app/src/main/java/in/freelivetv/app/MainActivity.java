@@ -216,7 +216,9 @@ public class MainActivity extends Activity {
     TextView nowName, nowMeta, status, countTv;
     Button favBtn, favToggleBtn;
     EditText search;
-    LinearLayout chipsRow, body;
+    LinearLayout chipsRow, body, qDrop;
+    boolean qPicking = false;
+    final List<Channel> qPicks = new ArrayList<>();
     ListView list;
     ProgressBar spinnerBar;
     ChannelAdapter adapter;
@@ -634,8 +636,16 @@ public class MainActivity extends Activity {
         controls.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            public void onTextChanged(CharSequence s, int a, int b, int c) { apply(); buildSuggestions(); }
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+                apply(); buildSuggestions();
+                if (!qPicking) showQDrop();
+            }
             public void afterTextChanged(Editable s) {}
+        });
+        search.setOnFocusChangeListener((v, has) -> { if (has) showQDrop(); });
+        search.setOnEditorActionListener((v, actionId, ev) -> {
+            if (!qPicks.isEmpty()) { pickQ(qPicks.get(0)); return true; }
+            return false;
         });
         Spinner src = new Spinner(this); srcSpinner = src;
         List<String> names = new ArrayList<>();
@@ -666,6 +676,17 @@ public class MainActivity extends Activity {
         });
         controls.addView(favToggleBtn);
         body.addView(controls);
+        // 🔎 Search dropdown: type karo, suggestion dabao, seedha chalega
+        qDrop = new LinearLayout(this);
+        qDrop.setOrientation(LinearLayout.VERTICAL);
+        qDrop.setBackground(bg(Color.parseColor("#121830"), 14, Color.parseColor("#34406B")));
+        qDrop.setPadding(dp(6), dp(6), dp(6), dp(6));
+        qDrop.setVisibility(View.GONE);
+        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        qlp.setMargins(dp(12), dp(2), dp(12), dp(6));
+        qDrop.setLayoutParams(qlp);
+        body.addView(qDrop);
         // Language filter: country ke hisaab se, jo bhasha available wahi dikhegi
         LinearLayout langRow = new LinearLayout(this);
         langRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -2009,6 +2030,114 @@ public class MainActivity extends Activity {
         }
         r.close();
         return out;
+    }
+
+
+    /* ---------- 🔎 Search dropdown suggestions ---------- */
+    int qScore(Channel c, String q) {
+        String n = c.name.toLowerCase();
+        int s = 0;
+        if (q.isEmpty()) {
+            if (favs.contains(c.url)) s += 60;
+            if (workingUrls.contains(c.url)) s += 40;
+            if (c.cat.toLowerCase().contains("news")) s += 12;
+        } else {
+            if (n.equals(q)) s += 120;
+            else if (n.startsWith(q)) s += 90;
+            else {
+                boolean word = false;
+                for (String w : n.split("[^a-z0-9]+")) if (w.startsWith(q)) { word = true; break; }
+                if (word) s += 65;
+                else if (n.contains(q)) s += 45;
+                else if (c.cat.toLowerCase().contains(q)) s += 18;
+                else return -999;
+            }
+            if (workingUrls.contains(c.url)) s += 22;
+            if (favs.contains(c.url)) s += 16;
+            if (c.q.contains("720") || c.q.contains("1080") || c.q.contains("4K")) s += 5;
+        }
+        if (deadUrls.contains(c.url)) s -= 70;
+        return s;
+    }
+
+    void hideQDrop() { if (qDrop != null) qDrop.setVisibility(View.GONE); }
+
+    void showQDrop() {
+        if (qDrop == null || search == null) return;
+        String q = search.getText().toString().trim().toLowerCase();
+        List<Channel> scored = new ArrayList<>();
+        for (Channel c : all) {
+            String hay = (c.cat + " " + c.name).toLowerCase();
+            if (!adultMode && (hay.contains("adult") || hay.contains("xxx") || hay.contains("18+"))) continue;
+            if (qScore(c, q) > -900) scored.add(c);
+        }
+        scored.sort((a, b) -> {
+            int d = Integer.compare(qScore(b, q), qScore(a, q));
+            return d != 0 ? d : a.name.compareToIgnoreCase(b.name);
+        });
+        qPicks.clear();
+        Set<String> seen = new HashSet<>();
+        for (Channel c : scored) {
+            if (!seen.add(c.name.toLowerCase())) continue;
+            qPicks.add(c);
+            if (qPicks.size() >= 8) break;
+        }
+        qDrop.removeAllViews();
+        TextView head = tv(q.isEmpty()
+                ? "⭐ Pasandeeda / chalne wale — dabao, seedha chalega"
+                : "👇 Dabao, seedha chalega — " + qPicks.size() + " suggestion", 11, MUTED, true);
+        head.setPadding(dp(8), dp(4), dp(8), dp(6));
+        qDrop.addView(head);
+        if (qPicks.isEmpty()) {
+            TextView e = tv(all.isEmpty() ? "Channel list load ho rahi hai…"
+                    : "Koi channel nahi mila. Dusra naam likho, ya country / language badlo.", 13, MUTED, false);
+            e.setPadding(dp(8), dp(4), dp(8), dp(8));
+            qDrop.addView(e);
+        }
+        for (Channel c : qPicks) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(8), dp(8), dp(8), dp(8));
+            row.setBackground(bg(Color.parseColor("#1A2242"), 10, 0));
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = dp(5);
+            row.setLayoutParams(rlp);
+            LinearLayout texts = new LinearLayout(this);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            TextView nm = tv(c.name + (favs.contains(c.url) ? "  ★" : ""), 14, TEXT, true);
+            nm.setSingleLine(true);
+            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            texts.addView(nm);
+            String meta = c.cat + (c.q.isEmpty() ? "" : " · " + c.q)
+                    + (workingUrls.contains(c.url) ? " · ✓ Working" : "")
+                    + (deadUrls.contains(c.url) ? " · ✕ Offline" : "");
+            TextView mt = tv(meta, 12, MUTED, false);
+            mt.setSingleLine(true);
+            mt.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            texts.addView(mt);
+            row.addView(texts, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            TextView pl = tv("▶ Play", 12, Color.WHITE, true);
+            pl.setBackground(bg(RED, 999, 0));
+            pl.setPadding(dp(12), dp(6), dp(12), dp(6));
+            row.addView(pl);
+            row.setOnClickListener(v -> pickQ(c));
+            qDrop.addView(row);
+        }
+        qDrop.setVisibility(View.VISIBLE);
+    }
+
+    void pickQ(Channel c) {
+        qPicking = true;
+        search.setText(c.name);
+        search.setSelection(c.name.length());
+        qPicking = false;
+        hideQDrop();
+        apply(); buildSuggestions();
+        autoSkipCount = 0;
+        play(c);
     }
 
     void buildChips() {
