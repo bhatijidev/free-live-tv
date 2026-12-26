@@ -2419,7 +2419,7 @@ public class MainActivity extends Activity {
         if (q.length() >= 2) ensureGlobalSearch();
         view.clear();
         for (Channel c : searchPool()) {
-            if (q.isEmpty() && !cat.equals("All") && !c.cat.equals(cat)) continue;
+            if (!cat.equals("All") && !c.cat.equals(cat)) continue;
             if (favOnly && !favs.contains(c.url)) continue;
             if (hdOnly && !(c.q.contains("720") || c.q.contains("1080") || c.q.contains("4K"))) continue;
             if (!q.isEmpty() && !c.name.toLowerCase().contains(q)

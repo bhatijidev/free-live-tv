@@ -953,7 +953,7 @@ function buildChips(){
 function apply(){
   const q=$('q').value.trim().toLowerCase();
   if(q.length>=2)ensureGlobalSearch();
-  view=searchPool().filter(c=>(!q||cat==='All'||c.cat===cat)&&(!favOnly||favs.has(c.url))&&(!hdOnly||/720|1080|4K/.test(c.q))&&(!q||(c.key||(c.name+' '+c.cat).toLowerCase()).includes(q)));
+  view=searchPool().filter(c=>(cat==='All'||c.cat===cat)&&(!favOnly||favs.has(c.url))&&(!hdOnly||/720|1080|4K/.test(c.q))&&(!q||(c.key||(c.name+' '+c.cat).toLowerCase()).includes(q)));
   const sortMode=$('sortSel').value;
   if(sortMode==='az')view.sort((a,b)=>healthRank(a)-healthRank(b)||a.name.localeCompare(b.name));
   else if(sortMode==='hd')view.sort((a,b)=>healthRank(a)-healthRank(b)||(parseInt(b.q)||0)-(parseInt(a.q)||0));
