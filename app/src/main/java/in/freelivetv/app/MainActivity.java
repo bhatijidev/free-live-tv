@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
             {"World News", "categories/news"}, {"World Movies", "categories/movies"},
             {"World Music", "categories/music"}, {"World Sports", "categories/sports"},
             {"World Kids", "categories/kids"},
-            {"🌍 International — All World", "index"},
+            {" International — All World", "index"},
             {"Canada", "countries/ca"}, {"Australia", "countries/au"},
             {"Germany", "countries/de"}, {"France", "countries/fr"},
             {"Spain", "countries/es"}, {"Italy", "countries/it"},
@@ -122,14 +122,14 @@ public class MainActivity extends Activity {
             {"World Travel", "categories/travel"},
             {"World Science", "categories/science"},
             {"World Relax", "categories/relax"},
-            {"📺 Free-TV India (GitHub)", "ext:freetv-in"},
-            {"📺 Free-TV World (GitHub)", "ext:freetv-world"},
-            {"📻 Radio — India", "ext:radio-in"},
-            {"📻 Radio — Hindi", "ext:radio-hindi"},
-            {"📻 Radio — World Top", "ext:radio-top"},
-            {"🎵 SomaFM Radio (Music)", "ext:somafm"},
-            {"🎬 Open Movies (Blender · CC)", "ext:openmovies"},
-            {"🎬 Free Films — Public Domain", "ext:vod-movies"},
+            {" Free-TV India (GitHub)", "ext:freetv-in"},
+            {" Free-TV World (GitHub)", "ext:freetv-world"},
+            {" Radio — India", "ext:radio-in"},
+            {" Radio — Hindi", "ext:radio-hindi"},
+            {" Radio — World Top", "ext:radio-top"},
+            {" SomaFM Radio (Music)", "ext:somafm"},
+            {" Open Movies (Blender · CC)", "ext:openmovies"},
+            {" Free Films — Public Domain", "ext:vod-movies"},
             {"World Education", "categories/education"},
             {"World Religious", "categories/religious"},
             {"World Business", "categories/business"},
@@ -361,6 +361,7 @@ public class MainActivity extends Activity {
         header.addView(live);
         View hSp = new View(this);
         header.addView(hSp, new LinearLayout.LayoutParams(0, 1, 1));
+        Button radioBtn = smallBtn("Live Radio"); radioBtn.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://bhatijidev.github.io/free-live-radio/")))); header.addView(radioBtn);
         settingsBtn = smallBtn("⚙ Settings");
         settingsBtn.setOnClickListener(v -> showSettings());
         header.addView(settingsBtn);
@@ -402,7 +403,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         playerBox.addView(gestureInd, gp);
         gestureInd.setVisibility(View.GONE);
-        gestureHint = tv("☀️ Left swipe = Brightness · 🔊 Right swipe = Volume 200% · ⏪ Double-tap = Seek", 11, Color.WHITE, true);
+        gestureHint = tv("☀ Left swipe = Brightness ·  Right swipe = Volume 200% · ⏪ Double-tap = Seek", 11, Color.WHITE, true);
         gestureHint.setGravity(Gravity.CENTER);
         gestureHint.setBackground(bg(Color.argb(160,0,0,0), 999, 0));
         gestureHint.setPadding(dp(14), dp(6), dp(14), dp(6));
@@ -470,19 +471,19 @@ public class MainActivity extends Activity {
         overlayBar.addView(ovNext);
         View ovSp = new View(this);
         overlayBar.addView(ovSp, new LinearLayout.LayoutParams(0, 1, 1));
-        // Saaf labels: CC = Subtitle on/off, 🌐 = Translator (bhasha badlo)
+        // Saaf labels: CC = Subtitle on/off,  = Translator (bhasha badlo)
         ovCcBtn = ovBtn("CC");
         ovCcBtn.setTextSize(14); ovCcBtn.setMinWidth(dp(42)); ovCcBtn.setMinimumWidth(dp(42));
         ovCcBtn.setContentDescription("Subtitle CC on off");
         ovCcBtn.setOnClickListener(v -> {
             if (trOn) { stopTranslator(null); Toast.makeText(this, "Subtitle (CC) OFF", Toast.LENGTH_SHORT).show(); }
-            else { startTranslator(null); if (trOn) Toast.makeText(this, "Subtitle (CC) ON — neeche likha hua dikhega", Toast.LENGTH_LONG).show(); }
+            else { startTranslator(null); if (trOn) Toast.makeText(this, "Subtitles (CC) ON — captions will appear below", Toast.LENGTH_LONG).show(); }
             scheduleOverlayHide();
         });
         overlayBar.addView(ovCcBtn);
-        ovTrBtn = ovBtn("🌐 " + langName(trDst));
+        ovTrBtn = ovBtn(" " + langName(trDst));
         ovTrBtn.setTextSize(12); ovTrBtn.setMinWidth(dp(64)); ovTrBtn.setMinimumWidth(dp(64));
-        ovTrBtn.setContentDescription("Translator bhasha badlo");
+        ovTrBtn.setContentDescription("Translator — change language");
         ovTrBtn.setOnClickListener(v -> { showTranslateSettings(null); scheduleOverlayHide(); });
         overlayBar.addView(ovTrBtn);
         ovAspectBtn = ovBtn(aspectLabel());
@@ -573,8 +574,8 @@ public class MainActivity extends Activity {
         now.setPadding(dp(14), dp(8), dp(10), dp(8));
         LinearLayout nowTexts = new LinearLayout(this);
         nowTexts.setOrientation(LinearLayout.VERTICAL);
-        nowName = tv("📍 Location ke hisaab se news channel chala raha hoon…", 16, TEXT, true);
-        nowMeta = tv("Random news channel apne aap chalega · Free-to-air live streams", 12, MUTED, false);
+        nowName = tv(" Starting a news channel for your location…", 16, TEXT, true);
+        nowMeta = tv("A random news channel will play automatically · Free-to-air live streams", 12, MUTED, false);
         nowTexts.addView(nowName); nowTexts.addView(nowMeta);
         now.addView(nowTexts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         favBtn = smallBtn("★");
@@ -612,7 +613,7 @@ public class MainActivity extends Activity {
         Button next = smallBtn("Next ⏭");
         next.setOnClickListener(v -> stepChannel(1));
         ctl.addView(next);
-        TextView ctlNote = tv("   Baaki sab ⚙ Settings me hai", 12, MUTED, false);
+        TextView ctlNote = tv("   Everything else is in ⚙ Settings", 12, MUTED, false);
         ctl.addView(ctlNote);
         HorizontalScrollView ctlScroll = new HorizontalScrollView(this); this.ctlScroll = ctlScroll;
         ctlScroll.setHorizontalScrollBarEnabled(false);
@@ -676,7 +677,7 @@ public class MainActivity extends Activity {
         });
         controls.addView(favToggleBtn);
         body.addView(controls);
-        // 🔎 Search dropdown: type karo, suggestion dabao, seedha chalega
+        //  Search dropdown: type karo, suggestion dabao, seedha chalega
         qDrop = new LinearLayout(this);
         qDrop.setOrientation(LinearLayout.VERTICAL);
         qDrop.setBackground(bg(Color.parseColor("#121830"), 14, Color.parseColor("#34406B")));
@@ -692,10 +693,10 @@ public class MainActivity extends Activity {
         langRow.setOrientation(LinearLayout.HORIZONTAL);
         langRow.setGravity(Gravity.CENTER_VERTICAL);
         langRow.setPadding(dp(12), dp(2), dp(12), dp(2));
-        langBtn = smallBtn("🌐 Language: All");
+        langBtn = smallBtn(" Language: All");
         langBtn.setOnClickListener(v -> showLanguageMenu());
         langRow.addView(langBtn);
-        langRow.addView(tv("   Country me jo bhasha milegi, wahi list me aayegi", 12, MUTED, false));
+        langRow.addView(tv("   Only languages available in this country appear in the list", 12, MUTED, false));
         body.addView(langRow);
         // Category chips
         HorizontalScrollView hsv = new HorizontalScrollView(this);
@@ -705,8 +706,8 @@ public class MainActivity extends Activity {
         chipsRow.setPadding(dp(12), dp(6), dp(12), dp(6));
         hsv.addView(chipsRow);
         body.addView(hsv);
-        // ⭐ Best suggestions
-        suggTitle = tv("⭐ Aapke liye — Best Suggestions", 15, TEXT, true);
+        // ★ Best suggestions
+        suggTitle = tv("★ Aapke liye — Best Suggestions", 15, TEXT, true);
         suggTitle.setPadding(dp(14), dp(8), dp(14), dp(2));
         body.addView(suggTitle);
         HorizontalScrollView suggScroll = new HorizontalScrollView(this);
@@ -730,11 +731,11 @@ public class MainActivity extends Activity {
         list.setOnItemLongClickListener((p, v, i, id) -> { toggleFav(view.get(i)); return true; });
         body.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        TextView foot = tv("Legal: sirf public free streams — iptv-org, Free-TV/IPTV (GitHub), Radio Browser, "
-                + "SomaFM, Blender open movies (CC) aur Internet Archive public-domain films. Ye app kuch host, store ya "
-                + "re-stream nahi karti; playback seedha broadcaster/host ke server se hota hai. Koi paywall/DRM bypass nahi. "
-                + "Takedown: rights holder source project/host ko batao aur humein GitHub issue se bata do, hum list se hata denge. "
-                + "18+ section default band/locked hai. Long-press a channel to favorite it.", 11, MUTED, false);
+        TextView foot = tv("Legal: public free streams only — iptv-org, Free-TV/IPTV (GitHub), Radio Browser, "
+                + "SomaFM, Blender open movies (CC) and Internet Archive public-domain films. This app does not host, store or "
+                + "re-stream; playback comes directly from the broadcaster/host server. No paywall/DRM bypass. "
+                + "Takedown: rights holders should contact the source project/host and tell us via a GitHub issue; we will remove it from the list. "
+                + "18+ section is locked by default. Long-press a channel to favourite it.", 11, MUTED, false);
         foot.setPadding(dp(14), dp(8), dp(14), dp(12));
         body.addView(foot);
 
@@ -762,7 +763,7 @@ public class MainActivity extends Activity {
         int m = SLEEP_MINS[clamp(sleepIdx, 0, SLEEP_MINS.length - 1)];
         if (m > 0) {
             sleepRunnable = () -> { if (mp != null) try { mp.pause(); } catch (Exception ignored) {}
-                Toast.makeText(this, "Sleep timer: paused. Good night 🌙", Toast.LENGTH_LONG).show(); };
+                Toast.makeText(this, "Sleep timer: paused. Good night ", Toast.LENGTH_LONG).show(); };
             handler.postDelayed(sleepRunnable, m * 60000L);
         }
     }
@@ -795,17 +796,17 @@ public class MainActivity extends Activity {
         box.setPadding(dp(18), dp(6), dp(18), dp(18));
         box.setBackgroundColor(BG);
         scroll.addView(box);
-        TextView note = tv("Jo bhi badloge, phone me save ho jayega. Agli baar app khulega to wahi settings milegi; save na ho to default chalega.", 13, MUTED, false);
+        TextView note = tv("Changes save on this phone. Next time the app opens, your saved settings are used; if none are saved, defaults are used.", 13, MUTED, false);
         box.addView(note);
 
         settingHead(box, "▶ Playback & Screen");
         Button qBtn = settingRow(box, "Quality: " + (chosenQuality.equals("auto") ? "Auto" : chosenQuality + "p"));
         qBtn.setOnClickListener(v -> showQualityMenu());
-        Button audioBtn = settingRow(box, "🎚 Audio: " + AUDIO_NAMES[audioPreset]);
+        Button audioBtn = settingRow(box, " Audio: " + AUDIO_NAMES[audioPreset]);
         audioBtn.setOnClickListener(v -> {
             audioPreset = (audioPreset + 1) % AUDIO_NAMES.length;
             prefs.edit().putInt("audioPreset", audioPreset).apply();
-            audioBtn.setText("🎚 Audio: " + AUDIO_NAMES[audioPreset]);
+            audioBtn.setText(" Audio: " + AUDIO_NAMES[audioPreset]);
             applyAudio();
         });
         Button clarityBtn = settingRow(box, "✨ Clarity: " + CLARITY[clarityIdx]);
@@ -815,7 +816,7 @@ public class MainActivity extends Activity {
             clarityBtn.setText("✨ Clarity: " + CLARITY[clarityIdx]);
             applyClarity();
         });
-        aspectBtn = settingRow(box, "📐 Screen / Aspect: " + aspectLabel());
+        aspectBtn = settingRow(box, " Screen / Aspect: " + aspectLabel());
         aspectBtn.setOnClickListener(v -> showAspectMenu());
         Button brightBtn = settingRow(box, "☀ Brightness: " + (brightIdx == 0 ? "Auto" : (int) (BRIGHTS[brightIdx] * 100) + "%"));
         brightBtn.setOnClickListener(v -> {
@@ -826,20 +827,20 @@ public class MainActivity extends Activity {
         });
         Button seekBtn = settingRow(box, "⏪ Double-tap seek: " + seekSec + "s");
         seekBtn.setOnClickListener(v -> showSeekSettings(seekBtn));
-        Button trBtn = settingRow(box, trOn ? "🌐 Translator (Subtitle + Voice) ●" : "🌐 Translator (Subtitle + Voice)");
+        Button trBtn = settingRow(box, trOn ? " Translator (Subtitle + Voice) ●" : " Translator (Subtitle + Voice)");
         if (trOn) trBtn.setTextColor(GOLD);
         trBtn.setOnClickListener(v -> showTranslateSettings(trBtn));
-        Button sleepBtn = settingRow(box, "😴 Sleep: " + (SLEEP_MINS[sleepIdx] == 0 ? "Off" : SLEEP_MINS[sleepIdx] + " min"));
+        Button sleepBtn = settingRow(box, " Sleep: " + (SLEEP_MINS[sleepIdx] == 0 ? "Off" : SLEEP_MINS[sleepIdx] + " min"));
         sleepBtn.setOnClickListener(v -> {
             sleepIdx = (sleepIdx + 1) % SLEEP_MINS.length;
             prefs.edit().putInt("sleepIdx", sleepIdx).apply();
             scheduleSleep();
-            sleepBtn.setText("😴 Sleep: " + (SLEEP_MINS[sleepIdx] == 0 ? "Off" : SLEEP_MINS[sleepIdx] + " min"));
+            sleepBtn.setText(" Sleep: " + (SLEEP_MINS[sleepIdx] == 0 ? "Off" : SLEEP_MINS[sleepIdx] + " min"));
             if (SLEEP_MINS[sleepIdx] > 0)
                 Toast.makeText(this, "Sleep in " + SLEEP_MINS[sleepIdx] + " minutes", Toast.LENGTH_SHORT).show();
         });
 
-        settingHead(box, "📺 Channels");
+        settingHead(box, " Channels");
         Button hdBtn = settingRow(box, "HD only: " + (hdOnly ? "ON" : "OFF"));
         hdBtn.setOnClickListener(v -> {
             hdOnly = !hdOnly;
@@ -862,31 +863,31 @@ public class MainActivity extends Activity {
             if (favToggleBtn != null) favToggleBtn.setTextColor(favOnly ? GOLD : TEXT);
             apply();
         });
-        adultBtn = settingRow(box, adultMode ? "🔒 Lock 18+" : "🔞 18+ section");
+        adultBtn = settingRow(box, adultMode ? " Lock 18+" : " 18+ section");
         adultBtn.setOnClickListener(v -> { if (adultMode) lockAdult(); else showAgeConfirm(); });
 
-        settingHead(box, "⚖️ Legal — sirf public free streams");
-        Button legalBtn = settingRow(box, "⚖️ Legal / Takedown / 18+ note");
+        settingHead(box, "⚖ Legal — public free streams only");
+        Button legalBtn = settingRow(box, "⚖ Legal / Takedown / 18+ note");
         legalBtn.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle("⚖️ Legal — sirf public free streams")
-                .setMessage("Ye app kuch host, store ya re-stream nahi karti. Sirf publicly available, "
-                        + "free-to-air / free legal streams ki list dikhti hai (iptv-org, Free-TV/IPTV GitHub, "
+                .setTitle("⚖ Legal — public free streams only")
+                .setMessage("This app does not host, store or re-stream anything. It only lists publicly available, "
+                        + "free-to-air / free legal streams (iptv-org, Free-TV/IPTV GitHub, "
                         + "Radio Browser, SomaFM, Blender open movies CC, Internet Archive public-domain films), "
-                        + "aur playback seedha broadcaster/host ke server se hota hai. Koi paywall, login ya DRM bypass nahi.\n\n"
-                        + "Takedown: rights holder pehle source project/host ko batao taaki stream sabke liye source se hate, "
-                        + "aur humein GitHub issue (github.com/bhatijidev/free-live-tv/issues) se bata do — hum list se hata denge.\n\n"
-                        + "18+: adult section alag hai, default band/locked rehta hai, umar ki pushti ke bina nahi khulta. "
-                        + "Baaki sources me adult channel filter rehte hain. Apne region ke kanoon ka dhyan rakhna user ki zimmedari hai.")
-                .setPositiveButton("Samajh gaya", null).show());
+                        + "and playback comes directly from the broadcaster/host server. No paywall, login or DRM bypass.\n\n"
+                        + "Takedown: rights holders should contact the source project/host first so the stream is removed for everyone, "
+                        + "and tell us via a GitHub issue (github.com/bhatijidev/free-live-tv/issues) — we will remove it from our list.\n\n"
+                        + "18+: the adult section is separate, locked by default, and opens only after age confirmation. "
+                        + "Adult channels stay filtered in other sources. Following your region laws is your responsibility.")
+                .setPositiveButton("Got it", null).show());
 
         settingHead(box, "↺ Reset");
         Button resetBtn = settingRow(box, "Reset all settings to default");
         resetBtn.setOnClickListener(v -> resetSettings());
 
         new AlertDialog.Builder(this)
-                .setTitle("⚙ Settings — sab settings yahan")
+                .setTitle("⚙ Settings — everything is here")
                 .setView(scroll)
-                .setPositiveButton("✓ Done — Band karo", null)
+                .setPositiveButton("✓ Done — Close", null)
                 .show();
     }
 
@@ -911,7 +912,7 @@ public class MainActivity extends Activity {
         if (favToggleBtn != null) favToggleBtn.setTextColor(TEXT);
         if (srcSpinner != null) srcSpinner.setSelection(sourceIdx);
         load(SOURCES[sourceIdx][1]);
-        Toast.makeText(this, "Settings default ho gayi", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "Settings reset to default", Toast.LENGTH_LONG).show();
     }
 
     Button smallBtn(String s) {
@@ -949,7 +950,7 @@ public class MainActivity extends Activity {
             handler.postDelayed(() -> { if (seekInd != null) seekInd.setVisibility(View.GONE); }, 650);
         }
         if (mp == null || current == null) {
-            Toast.makeText(this, "Pehle ek channel chalao", Toast.LENGTH_SHORT).show(); return;
+            Toast.makeText(this, "Play a channel first", Toast.LENGTH_SHORT).show(); return;
         }
         try {
             int pos = mp.getCurrentPosition();
@@ -958,21 +959,21 @@ public class MainActivity extends Activity {
             if (target < 0) target = 0;
             if (dur > 0 && target > dur - 500) target = Math.max(0, dur - 500);
             if (Math.abs(target - pos) < 400) {
-                Toast.makeText(this, dir < 0 ? "Is live channel par isse peeche nahi ja sakte"
-                        : "Aap live edge par ho — aage nahi ja sakte", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, dir < 0 ? "You cannot go further back on this live channel"
+                        : "You are at the live edge — you cannot go forward", Toast.LENGTH_LONG).show();
                 return;
             }
             mp.seekTo(target);
             mp.start();
         } catch (Exception ex) {
-            Toast.makeText(this, "Is live channel par seek support nahi hai", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Seek is not supported on this live channel", Toast.LENGTH_LONG).show();
         }
     }
 
     void showSeekSettings(Button btn) {
         String[] opts = {"5 seconds", "10 seconds", "20 seconds", "30 seconds", "Custom…"};
         new AlertDialog.Builder(this).setTitle("⏪⏩ Double-tap seek")
-            .setMessage("Left double-tap = peeche, right double-tap = aage.\nLive channel par utna hi hoga jitna buffer/DVR milega.")
+            .setMessage("Double-tap left = back, double-tap right = forward.\nOn live channels, only as far as the buffer/DVR allows.")
             .setItems(opts, (d, w) -> {
                 if (w < 4) {
                     seekSec = new int[]{5, 10, 20, 30}[w];
@@ -1008,21 +1009,21 @@ public class MainActivity extends Activity {
             ovCcBtn.setTextColor(trOn ? GOLD : Color.WHITE);
         }
         if (ovTrBtn != null) {
-            ovTrBtn.setText("🌐 " + langName(trDst) + (trOn ? " ●" : ""));
+            ovTrBtn.setText(" " + langName(trDst) + (trOn ? " ●" : ""));
             ovTrBtn.setTextColor(trOn ? GOLD : Color.WHITE);
         }
     }
 
     void showTranslateSettings(Button btn) {
         String[] opts = {
-            (trOn ? "🟢 Subtitle (CC): ON — band karo" : "⚪ Subtitle (CC): ON karo"),
-            (trVoice ? "🔊 Translated awaaz (voice): ON" : "🔇 Translated awaaz (voice): OFF"),
-            "Channel ki bhasha: " + langName(trSrc),
-            "Kis bhasha me chahiye: " + langName(trDst)
+            (trOn ? " Subtitles (CC): ON — turn off" : "⚪ Subtitles (CC): turn ON"),
+            (trVoice ? " Translated voice: ON" : " Translated voice: OFF"),
+            "Channel language: " + langName(trSrc),
+            "Translate to: " + langName(trDst)
         };
-        new AlertDialog.Builder(this).setTitle("🌐 Translator — Subtitle + Voice")
-            .setMessage("Caption mic se sun kar banega — speaker paas rakho, headphones par kaam nahi karega. "
-                    + "Har channel/language par support nahi hota; jahan nahi hoga wahan saaf message aayega.")
+        new AlertDialog.Builder(this).setTitle(" Translator — Subtitle + Voice")
+            .setMessage("Captions are made by listening through the mic — keep the speaker close; headphones will not work. "
+                    + "Support varies by channel/language; where unavailable, a clear message is shown.")
             .setItems(opts, (d, w) -> {
                 if (w == 0) {
                     if (trOn) stopTranslator(btn); else startTranslator(btn);
@@ -1030,12 +1031,12 @@ public class MainActivity extends Activity {
                     trVoice = !trVoice;
                     prefs.edit().putBoolean("trVoice", trVoice).apply();
                     if (!trVoice) { if (tts != null) tts.stop(); unduck(); }
-                    Toast.makeText(this, "Translated voice " + (trVoice ? "ON — original awaaz dheemi hogi" : "OFF"), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Translated voice " + (trVoice ? "ON — original audio will be lowered" : "OFF"), Toast.LENGTH_LONG).show();
                 } else {
                     boolean src = w == 2;
                     String[] names = new String[TR_LANGS.length];
                     for (int i = 0; i < TR_LANGS.length; i++) names[i] = TR_LANGS[i][0];
-                    new AlertDialog.Builder(this).setTitle(src ? "Channel ki bhasha" : "Kis bhasha me chahiye?")
+                    new AlertDialog.Builder(this).setTitle(src ? "Channel language" : "Translate to which language?")
                         .setItems(names, (d2, w2) -> {
                             if (src) { trSrc = TR_LANGS[w2][1]; prefs.edit().putString("trSrc", trSrc).apply(); }
                             else { trDst = TR_LANGS[w2][1]; prefs.edit().putString("trDst", trDst).apply(); }
@@ -1049,22 +1050,22 @@ public class MainActivity extends Activity {
 
     void startTranslator(Button btn) {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            Toast.makeText(this, "Is phone par speech recognition support nahi hai", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Speech recognition is not supported on this phone", Toast.LENGTH_LONG).show();
             return;
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 77);
-            Toast.makeText(this, "Mic permission do, phir Translate dobara ON karo", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Grant mic permission, then turn Translate ON again", Toast.LENGTH_LONG).show();
             return;
         }
         trOn = true; trLastText = "";
-        if (btn != null) { btn.setText("🌐 Translator (Subtitle + Voice) ●"); btn.setTextColor(GOLD); }
+        if (btn != null) { btn.setText(" Translator (Subtitle + Voice) ●"); btn.setTextColor(GOLD); }
         syncTrButtons();
         if (tts == null) {
             tts = new TextToSpeech(this, st -> { ttsReady = st == TextToSpeech.SUCCESS; });
         }
         if (captionTv != null) {
-            captionTv.setText("🎙 Sun raha hoon… speaker paas rakho");
+            captionTv.setText(" Sun raha hoon… speaker paas rakho");
             captionTv.setVisibility(View.VISIBLE);
         }
         startRecognition();
@@ -1076,7 +1077,7 @@ public class MainActivity extends Activity {
         if (tts != null) tts.stop();
         unduck();
         if (captionTv != null) captionTv.setVisibility(View.GONE);
-        if (btn != null) { btn.setText("🌐 Translator (Subtitle + Voice)"); btn.setTextColor(TEXT); }
+        if (btn != null) { btn.setText(" Translator (Subtitle + Voice)"); btn.setTextColor(TEXT); }
         syncTrButtons();
     }
 
@@ -1093,7 +1094,7 @@ public class MainActivity extends Activity {
                 }
                 public void onError(int err) {
                     if (err == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                        Toast.makeText(MainActivity.this, "Mic permission nahi mili", Toast.LENGTH_LONG).show();
+                        Toast.makeText(MainActivity.this, "Microphone permission was not granted", Toast.LENGTH_LONG).show();
                         trOn = false;
                         syncTrButtons();
                         if (captionTv != null) captionTv.setVisibility(View.GONE);
@@ -1115,7 +1116,7 @@ public class MainActivity extends Activity {
             it.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
             recognizer.startListening(it);
         } catch (Exception ex) {
-            Toast.makeText(this, "Translator shuru nahi hua: " + ex.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Translator did not start: " + ex.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1235,7 +1236,7 @@ public class MainActivity extends Activity {
         int filled = Math.round(10f * Math.min(max, pct) / max);
         StringBuilder bar = new StringBuilder();
         for (int i = 0; i < 10; i++) bar.append(i < filled ? "█" : "░");
-        gestureInd.setText((brightness ? "☀️\nBrightness" : (pct == 0 ? "🔇\nVolume" : "🔊\nVolume"))
+        gestureInd.setText((brightness ? "☀\nBrightness" : (pct == 0 ? "\nVolume" : "\nVolume"))
                 + "\n" + pct + "%\n" + bar);
         gestureInd.setVisibility(View.VISIBLE);
         handler.removeCallbacks(hideGestureInd);
@@ -1254,12 +1255,12 @@ public class MainActivity extends Activity {
             items[i] = ASPECTS[i][1] + " — " + ASPECTS[i][2];
             if (ASPECTS[i][0].equals(aspectMode)) sel = i;
         }
-        new AlertDialog.Builder(this).setTitle("📐 Screen / Aspect ratio")
+        new AlertDialog.Builder(this).setTitle(" Screen / Aspect ratio")
                 .setSingleChoiceItems(items, sel, (d, which) -> {
                     aspectMode = ASPECTS[which][0];
                     prefs.edit().putString("aspect", aspectMode).apply();
                     if (ovAspectBtn != null) ovAspectBtn.setText(aspectLabel());
-                    if (aspectBtn != null) aspectBtn.setText("📐 Screen / Aspect: " + aspectLabel());
+                    if (aspectBtn != null) aspectBtn.setText(" Screen / Aspect: " + aspectLabel());
                     applyAspect();
                     Toast.makeText(this, "Screen: " + aspectLabel(), Toast.LENGTH_SHORT).show();
                     d.dismiss();
@@ -1361,8 +1362,8 @@ public class MainActivity extends Activity {
         if (ovPlayBtn != null) ovPlayBtn.setText("⏸");
         if (overlayBar != null) { overlayBar.setVisibility(View.VISIBLE); scheduleOverlayHide(); }
         nowMeta.setText(c.cat + (c.q.isEmpty() ? "" : " · " + c.q)
-                + (c.cat.toLowerCase().contains("radio") ? " · 📻 Live Radio"
-                : c.cat.contains("🎬") ? " · 🎬 Movie" : " · Live"));
+                + (c.cat.toLowerCase().contains("radio") ? " ·  Live Radio"
+                : c.cat.contains("") ? " ·  Movie" : " · Live"));
         status.setText("Connecting to stream…");
         updateFavBtn();
         spinnerBar.setVisibility(View.VISIBLE);
@@ -1644,7 +1645,7 @@ public class MainActivity extends Activity {
                 | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         box.addView(pin);
         AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle("🔞 Adults Only (18+)")
+                .setTitle(" Adults Only (18+)")
                 .setView(box)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Enter 18+", null)
@@ -1670,7 +1671,7 @@ public class MainActivity extends Activity {
                 dlg.dismiss();
                 adultMode = true; cat = "All";
                 if (adultBtn != null) {
-                    adultBtn.setText("🔒 Lock 18+");
+                    adultBtn.setText(" Lock 18+");
                     adultBtn.setTextColor(Color.parseColor("#FF6B73"));
                 }
                 load("categories/xxx");
@@ -1682,7 +1683,7 @@ public class MainActivity extends Activity {
 
     void lockAdult() {
         adultMode = false;
-        if (adultBtn != null) { adultBtn.setText("🔞 18+ section"); adultBtn.setTextColor(TEXT); }
+        if (adultBtn != null) { adultBtn.setText(" 18+ section"); adultBtn.setTextColor(TEXT); }
         if (mp != null) try { mp.pause(); } catch (Exception ignored) {}
         cat = "All";
         prefs.edit().putString("cat", "All").apply();
@@ -1736,7 +1737,7 @@ public class MainActivity extends Activity {
                 c.name = name; c.url = u; c.logo = s.optString("favicon", "");
                 c.id = s.optString("stationuuid", "");
                 String tag = tags.split(",")[0].trim();
-                c.cat = "📻 Radio" + (tag.isEmpty() ? "" : " · " + tag);
+                c.cat = " Radio" + (tag.isEmpty() ? "" : " · " + tag);
                 c.q = s.optInt("bitrate", 0) > 0 ? s.optInt("bitrate") + " kbps" : "";
                 c.lang = s.optString("language", "").toLowerCase();
                 out.add(c);
@@ -1754,7 +1755,7 @@ public class MainActivity extends Activity {
             for (String[] s : soma) {
                 Channel c = new Channel();
                 c.name = "SomaFM — " + s[0]; c.id = s[1]; c.logo = ""; c.q = "";
-                c.cat = "🎵 Radio · " + s[2]; c.lang = "english";
+                c.cat = " Radio · " + s[2]; c.lang = "english";
                 c.url = "https://ice1.somafm.com/" + s[1] + "-128-mp3";
                 out.add(c);
             }
@@ -1768,7 +1769,7 @@ public class MainActivity extends Activity {
                 {"Nosferatu (1922)","https://archive.org/download/nosferatu_1922/nosferatu_1922.mp4","Silent Classic · Public Domain"}};
             for (String[] f : films) {
                 Channel c = new Channel();
-                c.name = f[0]; c.url = f[1]; c.cat = "🎬 " + f[2];
+                c.name = f[0]; c.url = f[1]; c.cat = " " + f[2];
                 c.logo = ""; c.q = "720p"; c.lang = "english";
                 out.add(c);
             }
@@ -1813,7 +1814,7 @@ public class MainActivity extends Activity {
 
     void updateLanguageOptions(String src) {
         langAvail.clear(); langKeep.clear(); langCode = "all"; langLabel = "All";
-        if (langBtn != null) langBtn.setText("🌐 Language: All");
+        if (langBtn != null) langBtn.setText(" Language: All");
         boolean hasLang = false;
         for (Channel c : baseAll) if (c.lang != null && !c.lang.isEmpty()) { hasLang = true; break; }
         if (hasLang) {
@@ -1832,7 +1833,7 @@ public class MainActivity extends Activity {
         }
         String[][] cand = countryLangs(src);
         if (cand == null) return;
-        if (langBtn != null) langBtn.setText("🌐 Language check ho raha hai…");
+        if (langBtn != null) langBtn.setText(" Language check ho raha hai…");
         final List<Channel> base = new ArrayList<>(baseAll);
         pool.execute(() -> {
             List<String[]> avail = new ArrayList<>();
@@ -1866,21 +1867,21 @@ public class MainActivity extends Activity {
                 if (!src.equals(currentSource)) return;
                 langAvail.clear(); langAvail.addAll(avail);
                 langKeep.clear(); langKeep.putAll(keep);
-                if (langBtn != null) langBtn.setText("🌐 Language: All");
+                if (langBtn != null) langBtn.setText(" Language: All");
             });
         });
     }
 
     void showLanguageMenu() {
         if (langAvail.isEmpty()) {
-            Toast.makeText(this, "Is list me language filter nahi hai — country wali list chuno", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "This list has no language filter — choose a country list", Toast.LENGTH_LONG).show();
             return;
         }
         String[] items = new String[langAvail.size() + 1];
-        items[0] = "🌐 All languages (" + baseAll.size() + ")";
+        items[0] = " All languages (" + baseAll.size() + ")";
         for (int i = 0; i < langAvail.size(); i++)
-            items[i + 1] = "🌐 " + langAvail.get(i)[1] + " (" + langAvail.get(i)[2] + " channel)";
-        new AlertDialog.Builder(this).setTitle("🌐 Language — jo available hai wahi")
+            items[i + 1] = " " + langAvail.get(i)[1] + " (" + langAvail.get(i)[2] + " channel)";
+        new AlertDialog.Builder(this).setTitle(" Language — jo available hai wahi")
                 .setItems(items, (d, w) -> {
                     if (w == 0) applyLanguage("all", "All");
                     else applyLanguage(langAvail.get(w - 1)[0], langAvail.get(w - 1)[1]);
@@ -1901,10 +1902,10 @@ public class MainActivity extends Activity {
             if (keep != null) for (Channel c : baseAll) if (keep.contains(c.url)) all.add(c);
             else all.addAll(baseAll);
         }
-        if (langBtn != null) langBtn.setText("🌐 Language: " + label);
+        if (langBtn != null) langBtn.setText(" Language: " + label);
         buildChips(); apply(); buildSuggestions();
         if (!code.equals("all"))
-            Toast.makeText(this, "🌐 " + label + " ke " + all.size() + " channel mile", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, " " + label + " — " + all.size() + " channels found", Toast.LENGTH_LONG).show();
     }
 
     void buildSuggestions() {
@@ -1935,8 +1936,8 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(158), ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = dp(10);
             card.setLayoutParams(lp);
-            String icon = c.cat.toLowerCase().contains("radio") ? "📻"
-                    : c.cat.contains("🎬") ? "🎬" : "📺";
+            String icon = c.cat.toLowerCase().contains("radio") ? ""
+                    : c.cat.contains("") ? "" : "";
             TextView t1 = tv(icon + " " + c.name, 14, TEXT, true);
             t1.setMaxLines(2);
             card.addView(t1);
@@ -1977,12 +1978,12 @@ public class MainActivity extends Activity {
                         autoStartPending = false;
                         Channel pick = pickRandomNews();
                         if (pick != null) {
-                            status.setText("📍 Location: " + autoLocationLabel
-                                    + " · Random news channel chal raha hai: " + pick.name
-                                    + " — har baar alag aayega, fixed nahi.");
+                            status.setText(" Location: " + autoLocationLabel
+                                    + " · Random news channel playing: " + pick.name
+                                    + " — different every time, never fixed.");
                             play(pick);
                         } else {
-                            nowName.setText("Pick a channel below 👇");
+                            nowName.setText("Pick a channel below ");
                             nowMeta.setText("Free-to-air live streams · No sign-up");
                         }
                     }
@@ -1991,8 +1992,8 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     countTv.setText("Could not load channels. Check internet and reopen the app.");
                     if (autoStartPending) { autoStartPending = false;
-                        nowName.setText("Pick a channel below 👇");
-                        nowMeta.setText("Internet check karke app dobara kholo"); }
+                        nowName.setText("Pick a channel below ");
+                        nowMeta.setText("Check your internet and reopen the app"); }
                 });
             }
         });
@@ -2033,7 +2034,7 @@ public class MainActivity extends Activity {
     }
 
 
-    /* ---------- 🔎 Search dropdown suggestions ---------- */
+    /* ----------  Search dropdown suggestions ---------- */
     int qScore(Channel c, String q) {
         String n = c.name.toLowerCase();
         int s = 0;
@@ -2084,13 +2085,13 @@ public class MainActivity extends Activity {
         }
         qDrop.removeAllViews();
         TextView head = tv(q.isEmpty()
-                ? "⭐ Pasandeeda / chalne wale — dabao, seedha chalega"
-                : "👇 Dabao, seedha chalega — " + qPicks.size() + " suggestion", 11, MUTED, true);
+                ? "★ Favourite / working — tap to play directly"
+                : " Tap to play directly — " + qPicks.size() + " suggestion", 11, MUTED, true);
         head.setPadding(dp(8), dp(4), dp(8), dp(6));
         qDrop.addView(head);
         if (qPicks.isEmpty()) {
             TextView e = tv(all.isEmpty() ? "Channel list load ho rahi hai…"
-                    : "Koi channel nahi mila. Dusra naam likho, ya country / language badlo.", 13, MUTED, false);
+                    : "No channel found. Try another name, or change country / language.", 13, MUTED, false);
             e.setPadding(dp(8), dp(4), dp(8), dp(8));
             qDrop.addView(e);
         }
@@ -2180,7 +2181,7 @@ public class MainActivity extends Activity {
         else view.sort((a, b) -> healthRank(a) - healthRank(b));
         countTv.setText(view.size() + " channels" + (favOnly ? " in favorites" : "")
                 + (!cat.equals("All") ? " · " + cat : "")
-                + (!langCode.equals("all") ? " · 🌐 " + langLabel : ""));
+                + (!langCode.equals("all") ? " ·  " + langLabel : ""));
         adapter.notifyDataSetChanged();
     }
 
@@ -2228,8 +2229,8 @@ public class MainActivity extends Activity {
             }
             hd.row.setBackground(bg(current != null && current.url.equals(c.url)
                     ? Color.parseColor("#2A1220") : CARD, 14, BORDER));
-            String icon = c.cat.toLowerCase().contains("radio") ? "📻 "
-                    : c.cat.contains("🎬") ? "🎬 " : "";
+            String icon = c.cat.toLowerCase().contains("radio") ? " "
+                    : c.cat.contains("") ? " " : "";
             hd.name.setText(icon + c.name);
             hd.meta.setText(c.cat + (c.q.isEmpty() ? "" : " · " + c.q)
                     + (workingUrls.contains(c.url) ? " · ✓ Working"

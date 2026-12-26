@@ -109,7 +109,7 @@ footer b{color:var(--text)}
 .set-row select{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 11px;font-size:13px}
 #settingsPanel .panel{border-top:0;padding:0;background:transparent}
 #settingsPanel .panel.show{display:block}
-/* ⚙ Settings = popup (page ke upar khulta hai, neeche nahi ghusta) */
+/* <svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings popup */
 #settingsPanel{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.78);padding:16px;overflow-y:auto;border-top:0}
 #settingsPanel.show{display:block}
 .settings-box{background:var(--card);border:1px solid var(--border);border-radius:20px;max-width:880px;margin:0 auto;padding:20px;max-height:calc(100dvh - 32px);overflow-y:auto;box-shadow:0 24px 70px rgba(0,0,0,.65)}
@@ -213,9 +213,24 @@ footer b{color:var(--text)}
 #ovPip{display:none}.obtn .lbl-long{display:none}}
 
 @media(max-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}main{padding:10px}.logo{font-size:19px}.stage{max-height:none}}
-</style>
+.ic{width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}</style>
 </head>
-<body>
+<body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/></symbol>
+<symbol id="i-radio" viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="10" rx="2"/><circle cx="8" cy="15" r="2.5"/><path d="M14 14h4M14 17h4M5 10l11-6"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.8z"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
+</defs></svg>
 <svg width="0" height="0" style="position:absolute"><defs>
 <filter id="sharpenFilter"><feConvolveMatrix id="sharpMatrix" order="3" preserveAlpha="true" kernelMatrix="0 0 0 0 1 0 0 0 0"/></filter>
 </defs></svg>
@@ -225,9 +240,9 @@ footer b{color:var(--text)}
     <div class="live-dot"><i></i>LIVE</div>
     <div class="search">
       <div class="qwrap"><input id="q" type="search" placeholder="Search channels… e.g. Aaj Tak, DD, music" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qDrop" aria-autocomplete="list"><div id="qDrop" class="qdrop" role="listbox" aria-label="Channel suggestions"></div></div>
-      <select id="src" title="Channel list — source chuno">
-        <optgroup label="📺 TV — Country ke hisaab se">
-        <option value="countries/in">🇮🇳 India</option>
+      <select id="src" title="Channel list — choose a source">
+        <optgroup label=" TV — Country ke hisaab se">
+        <option value="countries/in"> India</option>
         <option value="countries/pk">Pakistan</option>
         <option value="countries/bd">Bangladesh</option>
         <option value="countries/np">Nepal</option>
@@ -242,19 +257,19 @@ footer b{color:var(--text)}
         <option value="countries/cn">China</option><option value="countries/ru">Russia</option>
         <option value="countries/br">Brazil</option><option value="countries/mx">Mexico</option>
         <option value="countries/tr">Turkey</option><option value="countries/sa">Saudi Arabia</option>
-        <option value="index">🌍 International — All World</option>
+        <option value="index"> International — All World</option>
         </optgroup>
-        <optgroup label="🎬 Aur Muft Sources (Legal / Public)">
-        <option value="ext:freetv-in">📺 Free-TV India (GitHub)</option>
-        <option value="ext:freetv-world">📺 Free-TV World (GitHub)</option>
-        <option value="ext:radio-in">📻 Radio — India</option>
-        <option value="ext:radio-hindi">📻 Radio — Hindi</option>
-        <option value="ext:radio-top">📻 Radio — World Top</option>
-        <option value="ext:somafm">🎵 SomaFM Radio (Music)</option>
-        <option value="ext:openmovies">🎬 Open Movies (Blender · CC)</option>
-        <option value="ext:vod-movies">🎬 Free Films — Public Domain</option>
+        <optgroup label=" Aur Muft Sources (Legal / Public)">
+        <option value="ext:freetv-in"> Free-TV India (GitHub)</option>
+        <option value="ext:freetv-world"> Free-TV World (GitHub)</option>
+        <option value="ext:radio-in"> Radio — India</option>
+        <option value="ext:radio-hindi"> Radio — Hindi</option>
+        <option value="ext:radio-top"> Radio — World Top</option>
+        <option value="ext:somafm"> SomaFM Radio (Music)</option>
+        <option value="ext:openmovies"> Open Movies (Blender · CC)</option>
+        <option value="ext:vod-movies"> Free Films — Public Domain</option>
         </optgroup>
-        <optgroup label="🗂 TV — Category ke hisaab se">
+        <optgroup label=" TV — Category ke hisaab se">
         <option value="categories/news">World News</option>
         <option value="categories/movies">World Movies</option>
         <option value="categories/music">World Music</option>
@@ -280,7 +295,7 @@ footer b{color:var(--text)}
         <option value="categories/legislative">World Legislative</option>
         <option value="categories/shop">World Shopping</option>
         </optgroup>
-        <optgroup label="🌐 TV — Bhasha ke hisaab se">
+        <optgroup label=" TV — by language">
         <option value="languages/hin">Hindi TV</option>
         <option value="languages/eng">English TV</option>
         <option value="languages/urd">Urdu TV</option>
@@ -297,12 +312,13 @@ footer b{color:var(--text)}
         <option value="languages/fra">French TV</option>
         </optgroup>
       </select>
-      <select id="langSel" title="Language filter — country me jo bhasha available hai wahi dikhegi" disabled>
-        <option value="all">🌐 Language: All</option>
+      <select id="langSel" title="Language filter — only languages available in this country are shown" disabled>
+        <option value="all"> Language: All</option>
       </select>
-      <button class="btn" id="favToggle">★ Favorites</button>
-      <button class="btn" id="settingsBtn" title="All settings">⚙ Settings</button>
-      <a class="btn dl" href="FreeLiveTV.apk" download title="Android app download karo — sirf 69 KB, phone me zyada channel chalte hain">📱 App Download</a>
+      <button class="btn" id="favToggle"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> Favorites</button>
+      <a class="btn" href="https://bhatijidev.github.io/free-live-radio/" style="background:#be123c;border-color:#be123c;color:#fff" title="Live Radio suno"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg> Live Radio</a>
+      <button class="btn" id="settingsBtn" title="All settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings</button>
+      <a class="btn dl" href="FreeLiveTV.apk" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
     </div>
   </div>
 </header>
@@ -314,23 +330,23 @@ footer b{color:var(--text)}
       <div class="spinner" id="spinner"><div class="ring"></div><p id="spinText">Loading…</p></div>
       <button class="bigplay" id="bigPlay" aria-label="Play"><span>▶</span></button>
       <div class="qbadge" id="qBadge">AUTO</div>
-      <div class="gesture-ind" id="gestureInd" aria-live="polite"><div class="gi-icon" id="giIcon">☀️</div><div class="gi-label" id="giLabel">Brightness</div><div class="gi-pct" id="giPct">100%</div><div class="gi-bar"><i id="giFill"></i></div></div>
-      <div class="gesture-hint" id="gestureHint">☀️ Left swipe = Brightness &nbsp;·&nbsp; 🔊 Right swipe = Volume 200% &nbsp;·&nbsp; ⏪ Double-tap = Seek</div>
-      <div class="seek-ind left" id="seekLeft"><div>⏪<span id="seekLeftTxt">-10s</span><small>peeche</small></div></div>
-      <div class="seek-ind right" id="seekRight"><div>⏩<span id="seekRightTxt">+10s</span><small>aage</small></div></div>
+      <div class="gesture-ind" id="gestureInd" aria-live="polite"><div class="gi-icon" id="giIcon">☀</div><div class="gi-label" id="giLabel">Brightness</div><div class="gi-pct" id="giPct">100%</div><div class="gi-bar"><i id="giFill"></i></div></div>
+      <div class="gesture-hint" id="gestureHint">☀ Left swipe = Brightness &nbsp;·&nbsp;  Right swipe = Volume 200% &nbsp;·&nbsp; ⏪ Double-tap = Seek</div>
+      <div class="seek-ind left" id="seekLeft"><div>⏪<span id="seekLeftTxt">-10s</span><small>back</small></div></div>
+      <div class="seek-ind right" id="seekRight"><div>⏩<span id="seekRightTxt">+10s</span><small>forward</small></div></div>
       <div class="caption-box" id="captionBox"></div>
       <div class="overlay" id="overlay">
         <div class="topbar"><span class="livepill">● LIVE</span><h2 id="ovTitle">Free Live TV</h2></div>
         <div class="qpop" id="qPop"><h3>Quality</h3><div id="qPopList"></div></div>
         <div class="qpop" id="aPop" style="right:118px"><h3>Screen / Aspect ratio</h3><div id="aPopList"></div></div>
         <div class="qpop trpop" id="trPop" role="dialog" aria-label="Translator settings">
-          <h3>🌐 Translator — bhasha badlo</h3>
-          <p>Neeche likha hua (subtitle) dusri bhasha me dikhega. Channel ke subtitle hon to wahi se, warna mic se sun kar.</p>
+          <h3> Translator — change language</h3>
+          <p>Subtitles will be shown in another language, from the channel's subtitles if available, otherwise by listening through the mic.</p>
           <button class="tbtn" id="trPopCc"><span>Subtitle (CC)</span><span class="st" id="trPopCcSt">OFF</span></button>
-          <button class="tbtn" id="trPopVoice"><span>Translated awaaz (voice)</span><span class="st" id="trPopVoiceSt">OFF</span></button>
-          <label for="trPopSrc">Channel ki bhasha</label>
+          <button class="tbtn" id="trPopVoice"><span>Translated voice</span><span class="st" id="trPopVoiceSt">OFF</span></button>
+          <label for="trPopSrc">Channel language</label>
           <select id="trPopSrc"></select>
-          <label for="trPopDst">Kis bhasha me chahiye?</label>
+          <label for="trPopDst">Translate to which language?</label>
           <select id="trPopDst"></select>
         </div>
         <div class="botbar">
@@ -339,12 +355,12 @@ footer b{color:var(--text)}
             <button class="obtn" id="ovPlay" title="Play / Pause">▶</button>
             <button class="obtn" id="ovPrev" title="Previous channel">⏮</button>
             <button class="obtn" id="ovNext" title="Next channel">⏭</button>
-            <button class="obtn" id="ovMute" title="Mute">🔊</button>
+            <button class="obtn" id="ovMute" title="Mute"></button>
             <input type="range" id="ovVol" min="0" max="200" value="100" title="Volume (up to 200%)">
             <span class="time" id="ovTime">LIVE</span>
             <span class="sp"></span>
             <button class="obtn small" id="ovCC" title="Subtitle (CC) ON/OFF" aria-label="Subtitle CC on off">CC<span class="lbl-long">&nbsp;Subtitle</span></button>
-            <button class="obtn small" id="ovTranslate" title="Translator — bhasha badlo" aria-label="Translator">🌐<span class="lbl-long">&nbsp;Translate</span></button>
+            <button class="obtn small" id="ovTranslate" title="Translator — change language" aria-label="Translator"><span class="lbl-long">&nbsp;Translate</span></button>
             <button class="obtn small" id="ovAspect" title="Aspect ratio">Fit</button>
             <button class="obtn small" id="ovQuality" title="Quality">Auto</button>
             <button class="obtn" id="ovPip" title="Mini player">▣</button>
@@ -356,7 +372,7 @@ footer b{color:var(--text)}
     <div class="bufbar" title="Buffer health"><i id="bufFill"></i></div>
     <div class="now">
       <img id="nowLogo" alt="" style="display:none">
-      <div><h1 id="nowName">📍 Location ke hisaab se news channel chala raha hoon…</h1><p id="nowMeta">Random news channel apne aap chalega · Free-to-air live streams · No sign-up</p></div>
+      <div><h1 id="nowName"> Starting a news channel for your location…</h1><p id="nowMeta">A random news channel will play automatically · Free-to-air live streams · No sign-up</p></div>
       <div class="sp"></div>
       <button class="fav-btn" id="nowFav" title="Add to favorites">★</button>
       <button class="btn" id="pipBtn">Mini player</button>
@@ -368,14 +384,14 @@ footer b{color:var(--text)}
       <button class="cbtn" id="nextBtn" title="Next channel">Next ⏭</button>
       <span class="note" style="font-weight:800">Quality</span><div class="qmenu" id="qMenu"></div>
       <span style="flex:1"></span>
-      <span class="note">Baaki sab ⚙ Settings me hai (upar) — click karte hi popup khulega</span>
+      <span class="note">Everything else is in <svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings (above) — click to open the popup</span>
     </div>
     <div class="panel" id="settingsPanel">
      <div class="settings-box" role="dialog" aria-modal="true" aria-label="Settings">
       <div class="settings-head">
-        <h2>⚙ Settings — sab settings yahan</h2>
-        <span class="note">Jo bhi badloge, is device par save ho jayega. Agli baar page khulega to wahi settings milegi; save na ho to default chalega.</span>
-        <button class="cbtn" id="settingsClose">✕ Close — Band karo</button>
+        <h2><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings — everything is here</h2>
+        <span class="note">Changes save on this device. Next time the page opens, your saved settings are used; if none are saved, defaults are used.</span>
+        <button class="cbtn" id="settingsClose">✕ Close</button>
       </div>
       <div class="set-sec">
         <h3>▶ Playback &amp; Screen</h3>
@@ -396,26 +412,26 @@ footer b{color:var(--text)}
         </div>
       </div>
       <div class="set-sec">
-        <h3>🧰 Tools</h3>
+        <h3> Tools</h3>
         <div class="set-row">
-          <button class="cbtn" id="shotBtn">📸 Screenshot</button>
-          <button class="cbtn" id="sleepBtn">😴 Sleep: Off</button>
-          <button class="cbtn" id="shareBtn">🔗 Share</button>
-          <button class="cbtn" id="statsBtn">📊 Stats</button>
+          <button class="cbtn" id="shotBtn"> Screenshot</button>
+          <button class="cbtn" id="sleepBtn"> Sleep: Off</button>
+          <button class="cbtn" id="shareBtn"> Share</button>
+          <button class="cbtn" id="statsBtn"> Stats</button>
           <button class="cbtn" id="fsBtn2">⛶ Fullscreen</button>
         </div>
       </div>
       <div class="set-sec">
-        <h3>📺 Channels</h3>
+        <h3> Channels</h3>
         <div class="set-row">
           <label>Sort <select id="sortSel" title="Sort channels"><option value="default">Default</option><option value="az">Name A–Z</option><option value="hd">HD first</option></select></label>
           <button class="cbtn" id="hdToggle">HD only</button>
-          <button class="cbtn" id="adultBtn" title="Adults only section">🔞 18+</button>
+          <button class="cbtn" id="adultBtn" title="Adults only section"> 18+</button>
         </div>
       </div>
       <div class="set-sec">
     <div class="panel show" id="editPanel">
-      <h2>🎛 Deep Edit — Picture &amp; Audio</h2>
+      <h2> Deep Edit — Picture &amp; Audio</h2>
       <p>Settings save automatically on this device. Audio enhancer (boost / bass / treble) needs the stream's permission —
       if sound stops after changing audio, tap <b>Reset audio</b> and sound will come back.</p>
       <div class="sliders">
@@ -430,7 +446,7 @@ footer b{color:var(--text)}
         <div><label>Treble <b id="vTreble">0 dB</b></label><input type="range" id="sTreble" min="-15" max="15" value="0"></div>
       </div>
       <h2 style="margin-top:20px">⏪⏩ Double-tap seek</h2>
-      <p>Left side double-tap = peeche, right side double-tap = aage. Live channel par utna hi hoga jitna channel ka buffer/DVR dega.</p>
+      <p>Double-tap left = back, double-tap right = forward. On live channels you can only seek as far as the channel buffer/DVR allows.</p>
       <div class="tr-grid">
         <div><label>Seek seconds</label><select id="seekSel">
           <option value="5">5 seconds</option><option value="10" selected>10 seconds</option>
@@ -448,13 +464,11 @@ footer b{color:var(--text)}
       </div>
       <div class="set-sec">
     <div class="panel show" id="trPanel">
-      <h2>🌐 Live Translator — Caption + Voice</h2>
-      <p id="trNote">Caption pehle channel ke apne subtitles se aayega (agar channel deta hai). Subtitles na hon to
-      browser ki speech recognition mic se sunegi — phone/laptop ka mic speaker ke paas rakho, headphones par ye kaam nahi karega.
-      Har channel par support nahi hota; jahan nahi hoga wahan saaf message aayega. YouTube jaisi perfect dubbing ke liye server chahiye hota hai.</p>
+      <h2> Live Translator — Caption + Voice</h2>
+      <p id="trNote">Captions first come from the channel's own subtitles (if it provides them). If there are no subtitles, browser speech recognition listens through the microphone — keep the mic near the speaker; it will not work with headphones. Support varies by channel; where it is unavailable, a clear message is shown. YouTube-grade dubbing needs a server.</p>
       <div class="tr-grid">
         <div><label class="chk"><input type="checkbox" id="trOn"> Live captions ON</label></div>
-        <div><label class="chk"><input type="checkbox" id="trVoice"> Translated voice (TTS) — original awaaz dheemi</label></div>
+        <div><label class="chk"><input type="checkbox" id="trVoice"> Translated voice (TTS) — original audio lowered</label></div>
         <div><label>Channel ki language (source)</label><select id="trSrc">
           <option value="hi">Hindi</option><option value="en" selected>English</option><option value="ur">Urdu</option>
           <option value="pa">Punjabi</option><option value="bn">Bengali</option><option value="ta">Tamil</option>
@@ -470,40 +484,40 @@ footer b{color:var(--text)}
         <div><label>Voice speed <b id="vTrRate">1.0x</b></label><input type="range" id="trRate" min="50" max="150" value="100"></div>
         <div><label>Voice volume <b id="vTrVol">100%</b></label><input type="range" id="trVol" min="0" max="100" value="100"></div>
       </div>
-      <div class="status show" id="trStatus" style="margin-top:14px;border-radius:12px">Translator band hai. Upar se ON karo.</div>
+      <div class="status show" id="trStatus" style="margin-top:14px;border-radius:12px">Translator is off. Turn it on above.</div>
     </div>
       </div>
       <div class="set-sec">
-        <h3>⚖️ Legal — sirf public free streams</h3>
+        <h3>Legal — public free streams only</h3>
         <p style="color:var(--muted);font-size:13px;line-height:1.7">
-          Ye app/website <b>kuch host, store ya re-stream nahi karti</b>. Sirf publicly available,
-          free-to-air / free legal streams ki list dikhti hai (iptv-org, Free-TV/IPTV GitHub project,
-          Radio Browser, SomaFM, Blender open movies — Creative Commons, aur Internet Archive ki
-          public-domain films), aur playback seedha broadcaster/host ke apne server se hota hai.
-          Koi paywall, login ya DRM bypass nahi hota. Channel naam/logo unke maliko ke hain.
-          Kuch stream offline, region-locked ya broadcaster dwara browser me blocked ho sakte hain —
-          dusra channel chalao. Apne desh/region ke kanoon ka dhyan rakhna user ki zimmedari hai.<br>
-          <b>Takedown:</b> agar aap rights holder hain aur koi stream hatwana hai, to pehle source
-          project/host ko batao taaki wo sabke liye source se hate, aur humein bhi
+          This app/website <b>does not host, store or re-stream anything</b>. It only lists publicly available,
+          free-to-air / free legal streams (iptv-org, Free-TV/IPTV GitHub project,
+          Radio Browser, SomaFM, Blender open movies — Creative Commons, and Internet Archive
+          public-domain films), and playback comes directly from the broadcaster/host server.
+          There is no paywall, login or DRM bypass. Channel names/logos belong to their owners.
+          Some streams may be offline, region-locked or blocked by the broadcaster in a browser —
+          try another channel. Following your country/region laws is your responsibility.<br>
+          <b>Takedown:</b> if you are a rights holder and want a stream removed, contact the source
+          project/host first so it is removed for everyone, and tell us via a
           <a href="https://github.com/bhatijidev/free-live-tv/issues" target="_blank" rel="noopener">GitHub issue</a>
-          se bata do — hum use apni list se hata denge.<br>
-          <b>18+:</b> adult section alag hai, default band/locked rehta hai, aur umar ki pushti
-          (aur chaaho to PIN) ke bina nahi khulta. Baaki sab sources me adult channel filter rehte hain.
+          — we will remove it from our list.<br>
+          <b>18+:</b> the adult section is separate, locked by default, and opens only after age confirmation
+          (and an optional PIN). Adult channels stay filtered in all other sources.
         </p>
       </div>
       <div class="set-sec">
         <h3>↺ Reset</h3>
         <div class="set-row">
           <button class="cbtn" id="resetSettings">Reset all settings to default</button>
-          <span class="note">Favorites aur channel history bachegi, sirf settings default ho jayegi.</span>
+          <span class="note">Favourites and channel history are kept; only settings return to default.</span>
         </div>
       </div>
      </div>
     </div>
   </div>
-  <div class="adultbar" id="adultBar"><span>🔞 <b>18+ section is open.</b> Adults only. It locks again when you reload or tap Lock.</span><span style="flex:1"></span><button class="cbtn" id="adultLock">🔒 Lock 18+</button></div>
-  <section class="sugg" id="sugg"><h2>⭐ Aapke liye — Best Suggestions</h2>
-    <p>Chalne wale, pasandeeda aur khabar wale channel pehle. Jo band hai wo peeche.</p>
+  <div class="adultbar" id="adultBar"><span> <b>18+ section is open.</b> Adults only. It locks again when you reload or tap Lock.</span><span style="flex:1"></span><button class="cbtn" id="adultLock"> Lock 18+</button></div>
+  <section class="sugg" id="sugg"><h2>★ For you — Best Suggestions</h2>
+    <p>Working, favourite and news channels first. Offline channels go last.</p>
     <div class="sugg-row" id="suggRow"></div></section>
   <div class="chips" id="chips"></div>
   <div class="count" id="count">Loading channels…</div>
@@ -514,7 +528,7 @@ footer b{color:var(--text)}
 
 <div class="modal" id="ageModal" role="dialog" aria-modal="true">
   <div class="box">
-    <div style="font-size:44px">🔞</div>
+    <div style="font-size:44px"></div>
     <h2>Adults Only (18+)</h2>
     <p>This separate section contains adult channels meant only for viewers aged 18 or older.
     It stays hidden and locked by default.</p>
@@ -541,8 +555,8 @@ footer b{color:var(--text)}
   so it is removed at the source for everyone, and also tell us via a
   <a href="https://github.com/bhatijidev/free-live-tv/issues" target="_blank" rel="noopener">GitHub issue</a> — we will remove it from our list.
   The 18+ section stays hidden and locked by default and opens only after age confirmation.<br>
-  📱 <a href="FreeLiveTV.apk" download><b>Android App Download karo</b></a> (sirf 69 KB — app me website se zyada channel chalte hain).<br>
-  Made with ❤️ from India · <span id="yr"></span>
+   <a href="FreeLiveTV.apk" download><b>Download the Android App</b></a> (only 69 KB — more channels play in the app than on the website).<br>
+  Made in India · <span id="yr"></span>
 </footer>
 
 <script>
@@ -627,16 +641,16 @@ async function fetchSource(src){
     out=j.filter(s=>s.url_resolved&&s.url_resolved.startsWith('https://')&&!/adult|xxx|18\+/i.test((s.name||'')+' '+(s.tags||''))).map(s=>{
       const tag=(s.tags||'').split(',')[0].trim();
       const c={name:cleanName(s.name||'Radio'),logo:s.favicon||'',id:s.stationuuid||'',
-        cat:'📻 Radio'+(tag?' · '+tag:''),q:'',url:s.url_resolved,
+        cat:' Radio'+(tag?' · '+tag:''),q:'',url:s.url_resolved,
         lang:(s.language||'').toLowerCase(),meta:(s.bitrate?s.bitrate+' kbps':'')};
       c.key=(c.name+' '+c.cat+' '+c.lang).toLowerCase();return c;
     });
   }else if(src==='ext:somafm'){
     out=SOMAFM.map(([name,slug,genre])=>{const c={name:'SomaFM — '+name,logo:'',id:slug,
-      cat:'🎵 Radio · '+genre,q:'',url:'https://ice1.somafm.com/'+slug+'-128-mp3',lang:'english'};
+      cat:' Radio · '+genre,q:'',url:'https://ice1.somafm.com/'+slug+'-128-mp3',lang:'english'};
       c.key=(c.name+' '+c.cat).toLowerCase();return c;});
   }else if(src==='ext:openmovies'){
-    out=OPEN_MOVIES.map(([name,url,cat])=>{const c={name,logo:'',id:'',cat:'🎬 '+cat,q:'720p',url,lang:'english'};
+    out=OPEN_MOVIES.map(([name,url,cat])=>{const c={name,logo:'',id:'',cat:' '+cat,q:'720p',url,lang:'english'};
       c.key=(c.name+' '+c.cat).toLowerCase();return c;});
   }else{
     const r=await fetch('https://iptv-org.github.io/iptv/'+src+'.m3u');
@@ -682,19 +696,19 @@ async function languageSet(code){
 function setLangOptions(html,disabled){const s=$('langSel');s.innerHTML=html;s.disabled=!!disabled}
 async function updateLanguageOptions(src){
   langAvail=[];langCode='all';
-  // Radio / SomaFM / Open Movies: bhasha data list me hi hai
+  // Radio / SomaFM / Open Movies: language data is in the list
   if(baseAll.some(c=>c.lang)){
     const counts={};
     baseAll.forEach(c=>{const l=(c.lang||'').split(',')[0].trim();if(l)counts[l]=(counts[l]||0)+1});
     langAvail=Object.entries(counts).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1])
       .map(([label,count])=>({code:'lang:'+label,label:label[0].toUpperCase()+label.slice(1),count}));
-    setLangOptions('<option value="all">🌐 Language: All ('+baseAll.length+')</option>'+
-      langAvail.map(l=>'<option value="'+l.code+'">🌐 '+l.label+' ('+l.count+')</option>').join(''),!langAvail.length);
+    setLangOptions('<option value="all"> Language: All ('+baseAll.length+')</option>'+
+      langAvail.map(l=>'<option value="'+l.code+'"> '+l.label+' ('+l.count+')</option>').join(''),!langAvail.length);
     return;
   }
   const cand=COUNTRY_LANGS[src];
-  if(!cand){setLangOptions('<option value="all">🌐 Language: All</option>',true);return}
-  setLangOptions('<option value="all">🌐 Language check ho raha hai…</option>',true);
+  if(!cand){setLangOptions('<option value="all"> Language: All</option>',true);return}
+  setLangOptions('<option value="all"> Checking languages…</option>',true);
   const baseUrls=new Set(baseAll.map(c=>c.url)),baseIds=new Set(baseAll.map(c=>c.id).filter(Boolean));
   const results=await Promise.all(cand.map(async code=>{
     try{
@@ -706,8 +720,8 @@ async function updateLanguageOptions(src){
   }));
   if(src!==currentSource)return; // user ne source badal diya
   langAvail=results.filter(l=>l.count>0).sort((a,b)=>b.count-a.count);
-  setLangOptions('<option value="all">🌐 Language: All ('+baseAll.length+')</option>'+
-    langAvail.map(l=>'<option value="'+l.code+'">🌐 '+l.label+' ('+l.count+')</option>').join(''),!langAvail.length);
+  setLangOptions('<option value="all"> Language: All ('+baseAll.length+')</option>'+
+    langAvail.map(l=>'<option value="'+l.code+'"> '+l.label+' ('+l.count+')</option>').join(''),!langAvail.length);
 }
 function applyLanguage(code){
   langCode=code;cat='All';
@@ -721,10 +735,10 @@ function applyLanguage(code){
   }
   buildChips();apply();buildSuggestions();
   const found=langAvail.find(l=>l.code===code);
-  if(found)setStatus('🌐 <b>'+found.label+'</b> ke '+all.length+' channel mile is list me.');
+  if(found)setStatus(' <b>'+found.label+'</b> — '+all.length+' channels found in this list.');
 }
 
-/* ---------- ⭐ Best suggestions ---------- */
+/* ---------- ★ Best suggestions ---------- */
 function buildSuggestions(){
   const row=$('suggRow'),sec=$('sugg');
   if(!baseAll.length||favOnly||$('q').value.trim()){sec.classList.remove('show');return}
@@ -756,7 +770,7 @@ function buildSuggestions(){
     const d=document.createElement('div');d.className='card'+(current&&current.url===c.url?' playing':'');
     d.innerHTML=(workingUrls.has(c.url)?'<span class="q" style="background:#0a7d33">✓ Working</span>':c.q?'<span class="q">'+c.q+'</span>':'')+
       (favs.has(c.url)?'<span class="star">★</span>':'')+
-      '<div class="thumb">'+(c.logo?'<img loading="lazy" decoding="async" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph>📺</span>\'">':'<span class="ph">'+(/radio/i.test(c.cat)?'📻':/🎬|movie|film/i.test(c.cat)?'🎬':'📺')+'</span>')+'</div><h3></h3><p>'+c.cat+'</p>';
+      '<div class="thumb">'+(c.logo?'<img loading="lazy" decoding="async" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph></span>\'">':'<span class="ph">'+(/radio/i.test(c.cat)?'':/|movie|film/i.test(c.cat)?'':'')+'</span>')+'</div><h3></h3><p>'+c.cat+'</p>';
     d.querySelector('h3').textContent=c.name;
     d.onclick=()=>{autoSkipCount=0;play(c,true)};
     frag.appendChild(d);
@@ -767,7 +781,7 @@ function buildSuggestions(){
 async function load(src){
   currentSource=src;langCode='all';
   countEl.textContent='Loading channels…';grid.innerHTML='';$('empty').style.display='none';
-  setLangOptions('<option value="all">🌐 Language: All</option>',true);
+  setLangOptions('<option value="all"> Language: All</option>',true);
   try{
     baseAll=await fetchSource(src);
     if(src!==currentSource)return;
@@ -776,7 +790,7 @@ async function load(src){
     updateLanguageOptions(src);
   }catch(e){
     countEl.textContent='';
-    if(!current){$('nowName').textContent='Pick a channel below 👇';$('nowMeta').textContent='Internet check karke page refresh karo';}
+    if(!current){$('nowName').textContent='Pick a channel below';$('nowMeta').textContent='Check your internet and refresh the page';}
     showEmpty('Could not load the channel list. Check your internet and refresh.');
   }
 }
@@ -797,7 +811,7 @@ function apply(){
   else if(sortMode==='hd')view.sort((a,b)=>healthRank(a)-healthRank(b)||(parseInt(b.q)||0)-(parseInt(a.q)||0));
   else view.sort((a,b)=>healthRank(a)-healthRank(b));
   shown=0;grid.innerHTML='';
-  countEl.textContent=view.length+' channels'+(favOnly?' in favorites':'')+(cat!=='All'?' · '+cat:'')+(langCode!=='all'?' · 🌐 '+((langAvail.find(l=>l.code===langCode)||{}).label||langCode):'');
+  countEl.textContent=view.length+' channels'+(favOnly?' in favorites':'')+(cat!=='All'?' · '+cat:'')+(langCode!=='all'?' ·  '+((langAvail.find(l=>l.code===langCode)||{}).label||langCode):'');
   if(!view.length)showEmpty(favOnly?'No favorites yet. Tap ★ on any channel to save it here.':'No channel found. Try another search.');
   else $('empty').style.display='none';
   renderMore();
@@ -810,7 +824,7 @@ function renderMore(){
   slice.forEach(c=>{
     const d=document.createElement('div');d.className='card'+(current&&current.url===c.url?' playing':'');
     d.innerHTML=(workingUrls.has(c.url)?'<span class="q" style="background:#0a7d33">✓ Working</span>':deadUrls.has(c.url)?'<span class="q" style="background:#7a1f1f">✕ Offline</span>':c.q?'<span class="q">'+c.q+'</span>':'')+(favs.has(c.url)?'<span class="star">★</span>':'')+
-      '<div class="thumb">'+(c.logo?'<img loading="lazy" decoding="async" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph>📺</span>\'">':'<span class="ph">'+(/radio/i.test(c.cat)?'📻':/🎬|movie|film/i.test(c.cat)?'🎬':'📺')+'</span>')+'</div>'+
+      '<div class="thumb">'+(c.logo?'<img loading="lazy" decoding="async" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph></span>\'">':'<span class="ph">'+(/radio/i.test(c.cat)?'':/|movie|film/i.test(c.cat)?'':'')+'</span>')+'</div>'+
       '<h3></h3><p>'+c.cat+'</p>';
     d.querySelector('h3').textContent=c.name;
     d.onclick=()=>{autoSkipCount=0;play(c,true)};
@@ -823,10 +837,10 @@ $('moreBtn').onclick=renderMore;
 
 function setStatus(html){statusEl.innerHTML=html||'';statusEl.classList.toggle('show',!!html)}
 
-/* Legal safe: koi proxy/restream nahi — stream seedha broadcaster ke server se chalega. */
+/* Legal safe: no proxy/restream — stream plays directly from the broadcaster server. */
 function buildAttempts(c){
   const alts=all.filter(x=>x.name.toLowerCase()===c.name.toLowerCase()&&x.url!==c.url).map(x=>x.url);
-  return [c.url,...alts]; // sirf direct public stream, koi proxy/restream nahi
+  return [c.url,...alts]; // direct public stream only, no proxy/restream
 }
 let autoStart=false;
 function play(c,scroll,auto){
@@ -840,7 +854,7 @@ function startAttempt(scroll){
   const c=current;if(!c)return;
   const url=attemptUrls[attemptIdx];
   $('nowName').textContent=c.name;
-  $('nowMeta').textContent=c.cat+(c.q?' · '+c.q:'')+(c.meta?' · '+c.meta:'')+(/radio/i.test(c.cat)?' · 📻 Live Radio':/🎬/.test(c.cat)?' · 🎬 Movie':' · Live');
+  $('nowMeta').textContent=c.cat+(c.q?' · '+c.q:'')+(c.meta?' · '+c.meta:'')+(/radio/i.test(c.cat)?' ·  Live Radio' : /movie|film/i.test(c.cat)?' · Movie':' · Live');
   const lg=$('nowLogo');if(c.logo){lg.src=c.logo;lg.style.display='block';lg.onerror=()=>lg.style.display='none'}else lg.style.display='none';
   $('nowFav').classList.toggle('on',favs.has(c.url));
   document.title='▶ '+c.name+' — Free Live TV';if(window.syncOv)syncOv();showOverlay&&showOverlay();
@@ -849,26 +863,26 @@ function startAttempt(scroll){
   video.removeAttribute('src');video.load();
   const isHls=/\.m3u8(\?|$)/i.test(url)||/manifest/i.test(url);
   if(!isHls){
-    // Radio (mp3/aac) ya movie file (mp4/webm): seedha native player, ultra fast
+    // Radio (mp3/aac) or movie file (mp4/webm): direct native player, ultra fast
     video.src=url;
     video.onplaying=()=>{showSpin(false);markWorking(c.url);autoSkipCount=0;
       setStatus(attemptIdx>0?'Playing via alternate source ✓':(autoStart?autoStartMsg:''));buildSuggestions()};
     video.onerror=()=>nextAttempt();
-    video.onended=()=>{setStatus('🎬 Khatam ho gaya — agla suggestion chala raha hoon…');
+    video.onended=()=>{setStatus('Finished — playing the next suggestion…');
       const idx=view.findIndex(x=>x.url===c.url);const nxt=view[(idx+1)%view.length];
       if(nxt&&nxt.url!==c.url)setTimeout(()=>play(nxt,false),800)};
     video.play().catch(()=>{
       video.muted=true;
-      video.play().then(()=>setStatus('🔇 Chal raha hai, browser ne awaaz roki hai — <b>awaaz ke liye video par tap karo</b>.')).catch(()=>nextAttempt());
+      video.play().then(()=>setStatus(' Playing, but the browser blocked sound — <b>tap the video for sound</b>.')).catch(()=>nextAttempt());
     });
   }else if(window.Hls&&Hls.isSupported()){
     hls=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:60,maxMaxBufferLength:120,backBufferLength:30,maxBufferSize:60*1000*1000,startLevel:-1,abrEwmaDefaultEstimate:1500000,capLevelToPlayerSize:true,fragLoadingMaxRetry:6,manifestLoadingMaxRetry:4,levelLoadingMaxRetry:6});
     hls.loadSource(url);hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED,()=>{setStatus(attemptIdx>0?'Playing via alternate source ✓':(autoStart?autoStartMsg:''));markWorking(c.url);autoSkipCount=0;fillQuality();
       video.play().catch(()=>{
-        // Browser sound ke saath autoplay rokta hai — muted chala do, tap par awaaz
+        // Browser blocks autoplay with sound — play muted, sound on tap
         video.muted=true;
-        video.play().then(()=>setStatus('🔇 Channel chal raha hai, browser ne awaaz roki hai — <b>awaaz ke liye video par tap karo</b>.')).catch(()=>{});
+        video.play().then(()=>setStatus(' Channel is playing, but the browser blocked sound — <b>tap the video for sound</b>.')).catch(()=>{});
       })});
     hls.on(Hls.Events.LEVEL_SWITCHED,()=>{updateStats();updateQBadge()});
     hls.on(Hls.Events.ERROR,(e,d)=>{
@@ -922,7 +936,7 @@ $('nowFav').onclick=()=>{
   saveFavs();$('nowFav').classList.toggle('on',favs.has(current.url));apply();
 };
 $('favToggle').onclick=()=>{favOnly=!favOnly;settings.favOnly=favOnly;saveSettings();$('favToggle').classList.toggle('on',favOnly);apply();buildSuggestions()};
-/* ---------- 🔎 Search dropdown: type karo, suggestion dabao, seedha chalega ---------- */
+/* ----------  Search dropdown: type, tap a suggestion, it plays directly ---------- */
 let qt,qPicks=[],qSel=-1;
 function qScore(c,q){
   const n=c.name.toLowerCase();let s=0;
@@ -962,19 +976,19 @@ function showQDrop(){
   qSel=qPicks.length?0:-1;
   d.innerHTML='';
   const h=document.createElement('div');h.className='qh';
-  h.textContent=q?('👇 Dabao, seedha chalega — '+qPicks.length+' suggestion'):'⭐ Pasandeeda / chalne wale channel — dabao, seedha chalega';
+  h.textContent=q?(' Tap to play directly — '+qPicks.length+' suggestion'):'★ Favourite / working channels — tap to play directly';
   d.appendChild(h);
   if(!qPicks.length){
     const e=document.createElement('div');e.className='qempty';
-    e.textContent=all.length?'Koi channel nahi mila. Dusra naam likho, ya upar se country / language badlo.':'Channel list load ho rahi hai…';
+    e.textContent=all.length?'No channel found. Try another name, or change country / language above.':'Loading channel list…';
     d.appendChild(e);
   }
   qPicks.forEach((c,i)=>{
     const b=document.createElement('button');b.type='button';b.className='qitem'+(i===qSel?' sel':'');
     b.setAttribute('role','option');b.setAttribute('aria-selected',i===qSel?'true':'false');
     const lg=document.createElement('span');lg.className='qlogo';
-    if(c.logo){const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=c.logo;im.onerror=()=>{lg.textContent=/radio/i.test(c.cat)?'📻':/🎬|movie|film/i.test(c.cat)?'🎬':'📺'};lg.appendChild(im)}
-    else lg.textContent=/radio/i.test(c.cat)?'📻':/🎬|movie|film/i.test(c.cat)?'🎬':'📺';
+    if(c.logo){const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=c.logo;im.onerror=()=>{lg.textContent=/radio/i.test(c.cat)?'':/|movie|film/i.test(c.cat)?'':''};lg.appendChild(im)}
+    else lg.textContent=/radio/i.test(c.cat)?'':/|movie|film/i.test(c.cat)?'':'';
     const tx=document.createElement('span');tx.className='qtxt';
     const nm=document.createElement('div');nm.className='qname';nm.appendChild(qHighlight(c.name,q));
     if(favs.has(c.url))nm.append(' ★');
@@ -1043,7 +1057,7 @@ function loadSettings(){
       else if(typeof v==='string'&&v)out[k]=v;
     }
   }
-  // purani quality key se migrate, agar settings me quality save nahi hai
+  // migrate old quality key if settings has no quality
   if(!(saved&&saved.quality)){const q=localStorage.getItem('fltv_quality');
     if(SETTING_ENUMS.quality.includes(q))out.quality=q;}
   return out;
@@ -1128,13 +1142,13 @@ async function toggleFullscreen(){
     if(st.requestFullscreen)await st.requestFullscreen();
     else if(video.webkitEnterFullscreen){video.webkitEnterFullscreen();return}
     try{await screen.orientation.lock('landscape')}catch(e){}
-  }catch(e){setStatus('Fullscreen is browser me nahi khula — browser ka fullscreen button try karo.')}
+  }catch(e){setStatus('Fullscreen did not open in this browser — try the browser fullscreen button.')}
   setTimeout(layoutVideo,80);
 }
 $('fsBtn').onclick=toggleFullscreen;
 $('fsBtn2').onclick=toggleFullscreen;
 document.addEventListener('fullscreenchange',()=>{setTimeout(layoutVideo,50);showOverlay&&showOverlay();
-  const f=$('ovFull');if(f)f.textContent=document.fullscreenElement?'🗗':'⛶';});
+  const f=$('ovFull');if(f)f.textContent=document.fullscreenElement?'':'⛶';});
 window.addEventListener('resize',layoutVideo);
 window.addEventListener('orientationchange',()=>setTimeout(layoutVideo,150));
 if(window.ResizeObserver)new ResizeObserver(()=>layoutVideo()).observe($('stage'));
@@ -1274,9 +1288,9 @@ let sleepTimer=null;const SLEEP=[0,15,30,60,120];
 function applySleep(m){
   settings.sleepMin=m;saveSettings();
   clearTimeout(sleepTimer);
-  $('sleepBtn').textContent='😴 Sleep: '+(m?m+' min':'Off');
+  $('sleepBtn').textContent=' Sleep: '+(m?m+' min':'Off');
   $('sleepBtn').classList.toggle('on',!!m);
-  if(m)sleepTimer=setTimeout(()=>{video.pause();setStatus('Sleep timer: playback paused. Good night 🌙')},m*60000);
+  if(m)sleepTimer=setTimeout(()=>{video.pause();setStatus('Sleep timer: playback paused. Good night ')},m*60000);
 }
 $('sleepBtn').onclick=()=>{
   const i=SLEEP.indexOf(settings.sleepMin);
@@ -1361,15 +1375,15 @@ $('ageEnter').onclick=()=>{
   $('ageModal').classList.remove('show');
   adultMode=true;cat='All';
   $('adultBar').classList.add('show');
-  $('adultBtn').textContent='🔒 Lock 18+';$('adultBtn').classList.add('on');
+  $('adultBtn').textContent=' Lock 18+';$('adultBtn').classList.add('on');
   load('categories/xxx');
   window.scrollTo({top:0,behavior:'smooth'});
 };
 function lockAdult(){
   adultMode=false;
   $('adultBar').classList.remove('show');
-  $('adultBtn').textContent='🔞 18+';$('adultBtn').classList.remove('on');
-  if(current&&/adult|xxx/i.test(current.cat)){video.pause();current=null;$('nowName').textContent='Pick a channel below 👇';$('nowMeta').textContent='Free-to-air live streams · No sign-up'}
+  $('adultBtn').textContent=' 18+';$('adultBtn').classList.remove('on');
+  if(current&&/adult|xxx/i.test(current.cat)){video.pause();current=null;$('nowName').textContent='Pick a channel below';$('nowMeta').textContent='Free-to-air live streams · No sign-up'}
   cat='All';settings.cat='All';saveSettings();load($('src').value);
 }
 $('adultLock').onclick=lockAdult;
@@ -1383,7 +1397,7 @@ function showOverlay(sticky){
 }
 function syncOv(){
   $('ovPlay').textContent=video.paused?'▶':'⏸';
-  $('ovMute').textContent=video.muted||settings.masterVol===0?'🔇':settings.masterVol>100?'🔊':'🔉';
+  $('ovMute').textContent=video.muted||settings.masterVol===0?'':settings.masterVol>100?'':'';
   $('ovVol').value=video.muted?0:Math.round(settings.masterVol);
   $('ovTitle').textContent=current?current.name:'Free Live TV';
   $('ovQuality').textContent=chosenQ==='auto'?'Auto':chosenQ+'p';
@@ -1407,7 +1421,7 @@ const stageEl=$('stage');
 stageEl.addEventListener('mousemove',()=>showOverlay());
 stageEl.addEventListener('touchstart',()=>showOverlay(),{passive:true});
 video.addEventListener('click',()=>{
-  if(video.muted&&!settings.muted&&autoStart){video.muted=false;autoStart=false;setStatus('🔊 Awaaz on ho gayi.');syncOv();}
+  if(video.muted&&!settings.muted&&autoStart){video.muted=false;autoStart=false;setStatus(' Sound is on.');syncOv();}
   showOverlay();
 });
 video.addEventListener('dblclick',e=>{const r=stageEl.getBoundingClientRect();const x=(e.clientX-r.left)/r.width;
@@ -1420,7 +1434,7 @@ $('ovMute').onclick=()=>{video.muted=!video.muted;settings.muted=video.muted;sav
 $('ovVol').oninput=e=>{setMasterVolume(+e.target.value);showOverlay(true)};
 $('ovQuality').onclick=e=>{e.stopPropagation();buildQPop();$('aPop').classList.remove('show');$('trPop').classList.remove('show');$('qPop').classList.toggle('show');showOverlay(true)};
 $('ovCC').onclick=e=>{e.stopPropagation();setTranslatorOn(!settings.trOn);
-  setStatus(settings.trOn?'✅ <b>Subtitle (CC) ON</b> — neeche likha hua dikhega. Bhasha badalni ho to 🌐 Translate dabao.':'Subtitle (CC) OFF kar diya.');
+  setStatus(settings.trOn?'✅ <b>Subtitles (CC) ON</b> — captions will appear below. Tap Translate to change language.':'Subtitles (CC) turned off.');
   syncOv();showOverlay(true)};
 $('ovTranslate').onclick=e=>{e.stopPropagation();buildTrPop();$('qPop').classList.remove('show');$('aPop').classList.remove('show');$('trPop').classList.toggle('show');showOverlay(true)};
 function buildAPop(){
@@ -1452,7 +1466,7 @@ document.addEventListener('keydown',e=>{
 let giTimer=null;
 function showGestureInd(kind,pct){
   const ind=$('gestureInd');
-  $('giIcon').textContent=kind==='brightness'?'☀️':(pct===0?'🔇':pct>100?'🔊':'🔉');
+  $('giIcon').textContent=kind==='brightness'?'☀':(pct===0?'':pct>100?'':'');
   $('giLabel').textContent=kind==='brightness'?'Brightness':'Volume';
   $('giPct').textContent=Math.round(pct)+'%';
   const max=kind==='brightness'?160:200;
@@ -1544,7 +1558,7 @@ function doSeek(dir){
       const start=sk.start(0),end=sk.end(sk.length-1);
       const target=Math.max(start,Math.min(end-0.5,(video.currentTime||end)+amt));
       if(Math.abs(target-video.currentTime)<0.4){
-        setStatus(dir<0?'Is live channel par isse peeche nahi ja sakte — channel itna hi buffer deta hai.':'Aap live edge par ho — isse aage nahi ja sakte.');
+        setStatus(dir<0?'You cannot go further back on this live channel — that is all the buffer it provides.':'You are at the live edge — you cannot go further forward.');
         return;
       }
       video.currentTime=target;
@@ -1552,7 +1566,7 @@ function doSeek(dir){
       video.currentTime=Math.max(0,(video.currentTime||0)+amt);
     }
     video.play().catch(()=>{});
-  }catch(e){setStatus('Is live channel par seek support nahi hai — channel DVR/buffer nahi deta.');}
+  }catch(e){setStatus('Seek is not supported on this live channel — it provides no DVR/buffer.');}
 }
 function syncSeekUi(){
   $('seekSel').value=String(settings.seekSec||10);
@@ -1591,7 +1605,7 @@ async function translateText(text){
 function speakTranslated(text){
   if(!settings.trVoice||!('speechSynthesis' in window))return;
   try{
-    if(speechSynthesis.speaking&&speechSynthesis.pending)return; // peeche mat pado, live rakho
+    if(speechSynthesis.speaking&&speechSynthesis.pending)return; // back mat pado, live rakho
     if(trDuckPrev===null){trDuckPrev=settings.masterVol;setMasterVolume(Math.min(settings.masterVol,25));}
     const u=new SpeechSynthesisUtterance(text);
     u.lang=LANG_LOCALE[settings.trDst]||settings.trDst;
@@ -1616,7 +1630,7 @@ async function handleCaptionText(raw){
     speakTranslated(out);
   }catch(e){
     showCaption(text,'');
-    trSetStatus('Translation service abhi jawab nahi de rahi — caption original language me dikha raha hoon.');
+    trSetStatus('The translation service is not responding — showing captions in the original language.');
   }
 }
 function attachSubtitleTracks(){
@@ -1639,7 +1653,7 @@ function attachSubtitleTracks(){
 function startRecognition(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){
-    trSetStatus('<b>Is browser me speech recognition support nahi hai.</b> Chrome me kholo, ya aisa channel chalao jisme subtitles hon. App me bhi translator hai.');
+    trSetStatus('<b>Speech recognition is not supported in this browser.</b> Open in Chrome, or play a channel with subtitles. The app also has a translator.');
     return false;
   }
   try{
@@ -1653,7 +1667,7 @@ function startRecognition(){
     };
     trRec.onerror=e=>{
       if(e.error==='not-allowed'||e.error==='service-not-allowed'){
-        trSetStatus('<b>Mic ki permission nahi mili.</b> Browser me mic allow karo — recognition mic se sunta hai, speaker paas rakho.');
+        trSetStatus('<b>Microphone permission was not granted.</b> Allow the mic in your browser — recognition listens through the mic, keep the speaker close.');
         settings.trOn=false;saveSettings();stopTranslator(false);syncTrUi();
       }
     };
@@ -1661,7 +1675,7 @@ function startRecognition(){
     trRec.start();
     return true;
   }catch(e){
-    trSetStatus('Speech recognition shuru nahi hua: '+e.message);
+    trSetStatus('Speech recognition did not start: '+e.message);
     return false;
   }
 }
@@ -1669,9 +1683,9 @@ function startTranslator(){
   trRunning=true;trLastText='';
   const hasSubs=attachSubtitleTracks();
   if(hasSubs){
-    trSetStatus('✅ Channel ke <b>subtitles</b> mil gaye — caption translate hokar dikhega'+(settings.trVoice?', awaaz bhi sunegi (original dheemi).':'.'));
+    trSetStatus('✅ Channel <b>subtitles</b> found — captions will be translated'+(settings.trVoice?', and translated voice will play (original lowered).':'.'));
   }else if(startRecognition()){
-    trSetStatus('🎙 Subtitles nahi mile, <b>mic se sun raha hoon</b> — speaker paas rakho, headphones par kaam nahi karega. Mic permission maange to Allow karo.');
+    trSetStatus(' No subtitles found, <b>listening through the mic</b> — keep the speaker close; headphones will not work. Allow mic permission if asked.');
   }
 }
 function stopTranslator(updateUi=true){
@@ -1680,7 +1694,7 @@ function stopTranslator(updateUi=true){
   if('speechSynthesis' in window)speechSynthesis.cancel();
   if(trDuckPrev!==null){setMasterVolume(trDuckPrev);trDuckPrev=null;}
   hideCaption();
-  if(updateUi)trSetStatus('Translator band hai. Upar se ON karo.');
+  if(updateUi)trSetStatus('Translator is off. Turn it on above.');
 }
 function syncTrUi(){
   $('trOn').checked=!!settings.trOn;$('trVoice').checked=!!settings.trVoice;
@@ -1722,9 +1736,9 @@ $('trRate').oninput=e=>{settings.trRate=+e.target.value;saveSettings();syncTrUi(
 $('trVol').oninput=e=>{settings.trVol=+e.target.value;saveSettings();syncTrUi()};
 video.addEventListener('loadedmetadata',()=>{if(settings.trOn)attachSubtitleTracks()});
 syncTrUi();
-if(settings.trOn)trSetStatus('Translator ON tha — channel chalate hi caption shuru hoga. Mic permission maange to Allow karo.');
+if(settings.trOn)trSetStatus('Translator was ON — captions will start when a channel plays. Allow mic permission if asked.');
 
-/* Restore saved settings (local mile to wahi, warna default) */
+/* Restore saved settings (local if present, else default) */
 $('filterSel').value=FILTERS[settings.filter]?settings.filter:'normal';
 $('audioSel').value=AUDIO[settings.audio]?settings.audio:'normal';
 $('aspectSel').value=settings.aspect;$('speedSel').value=settings.speed;
@@ -1739,9 +1753,9 @@ $('statsBtn').classList.toggle('on',statsOn);
 applySleep(settings.sleepMin||0);
 setSliders();applyPicture();layoutVideo();syncOv();
 
-/* ---------- Pehli baar: location ke hisaab se random NEWS channel auto chalao (fixed nahi) ----------
-   Location bina permission maange device ke timezone + language se samjha jata hai.
-   User ne khud source save kiya ho to wahi chalega, warna location wala. */
+/* ---------- First open: auto-play a random NEWS channel for the location (never fixed) ----------
+   Location is detected from device timezone + language, without asking permission.
+   If the user saved a source, use it; otherwise use the location source. */
 let autoStartMsg='';
 function detectLocationSource(){
   const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||'');
@@ -1771,7 +1785,7 @@ function pickRandomNews(){
   const working=pool.filter(c=>workingUrls.has(c.url));
   if(working.length)pool=working;
   else{const alive=pool.filter(c=>!deadUrls.has(c.url));if(alive.length)pool=alive;}
-  // pichli baar wala dobara na aaye (pool bada ho to) — har baar dynamic
+  // avoid repeating the previous pick when the pool is large — dynamic every time
   try{const last=safeParse('fltv_last',null);
     if(last&&pool.length>1){const rest=pool.filter(c=>c.url!==last.url);if(rest.length)pool=rest;}
   }catch(e){}
@@ -1783,7 +1797,7 @@ const _savedSettings=safeParse('fltv_settings',{});
 const _loc=detectLocationSource();
 if(_src&&[...$('src').options].some(o=>o.value===_src))$('src').value=_src;
 else if(!(_savedSettings&&_savedSettings.source)){
-  // pehli baar / source kabhi save nahi hua -> location wala source
+  // first time / source never saved -> location source
   if([...$('src').options].some(o=>o.value===_loc.src)){
     $('src').value=_loc.src;settings.source=_loc.src;saveSettings();
   }
@@ -1795,13 +1809,13 @@ load($('src').value).then(()=>{
   if(pick){
     const opt=[...$('src').options].find(o=>o.value===$('src').value);
     const place=opt?opt.textContent.replace(/^[^A-Za-z]+/,''):'';
-    autoStartMsg='📍 Location: <b>'+place+'</b>'+(_loc.tz?' ('+_loc.tz+')':'')+
-      ' · Random news channel chal raha hai: <b>'+pick.name+'</b> — har baar alag aayega, fixed nahi.';
+    autoStartMsg=' Location: <b>'+place+'</b>'+(_loc.tz?' ('+_loc.tz+')':'')+
+      ' · Random news channel playing: <b>'+pick.name+'</b> — different every time, never fixed.';
     setStatus(autoStartMsg);
     play(pick,false,true);
     return;
   }
-  $('nowName').textContent='Pick a channel below 👇';
+  $('nowName').textContent='Pick a channel below';
   $('nowMeta').textContent='Free-to-air live streams · No sign-up · Works on phone & TV browser';
 });
 </script>
