@@ -1,6 +1,8 @@
 package in.freelivetv.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.widget.CheckBox;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
@@ -85,7 +87,24 @@ public class MainActivity extends Activity {
             {"UAE", "countries/ae"}, {"UK", "countries/gb"}, {"USA", "countries/us"},
             {"World News", "categories/news"}, {"World Movies", "categories/movies"},
             {"World Music", "categories/music"}, {"World Sports", "categories/sports"},
-            {"World Kids", "categories/kids"}, {"All World", "index"}
+            {"World Kids", "categories/kids"},
+            {"🌍 International — All World", "index"},
+            {"Canada", "countries/ca"}, {"Australia", "countries/au"},
+            {"Germany", "countries/de"}, {"France", "countries/fr"},
+            {"Spain", "countries/es"}, {"Italy", "countries/it"},
+            {"Japan", "countries/jp"}, {"South Korea", "countries/kr"},
+            {"China", "countries/cn"}, {"Russia", "countries/ru"},
+            {"Brazil", "countries/br"}, {"Mexico", "countries/mx"},
+            {"Turkey", "countries/tr"}, {"Saudi Arabia", "countries/sa"},
+            {"World Entertainment", "categories/entertainment"},
+            {"World Comedy", "categories/comedy"},
+            {"World Documentary", "categories/documentary"},
+            {"World Series", "categories/series"},
+            {"World Animation", "categories/animation"},
+            {"World Cooking", "categories/cooking"},
+            {"World Travel", "categories/travel"},
+            {"World Science", "categories/science"},
+            {"World Relax", "categories/relax"}
     };
 
     final List<Channel> all = new ArrayList<>();
@@ -94,7 +113,8 @@ public class MainActivity extends Activity {
     final Map<String, Bitmap> logoCache = new HashMap<>();
     final ExecutorService pool = Executors.newFixedThreadPool(4);
     String cat = "All";
-    boolean favOnly = false, fullscreen = false, hdOnly = false, sortAz = false;
+    boolean favOnly = false, fullscreen = false, hdOnly = false, sortAz = false, adultMode = false;
+    LinearLayout overlayBar; TextView ovTitle; Button ovPlayBtn, adultBtn;
     int audioPreset = 0, sleepIdx = 0, brightIdx = 0;
     Equalizer eq; BassBoost bassBoost; LoudnessEnhancer loudness;
     final Handler handler = new Handler(Looper.getMainLooper());
@@ -194,6 +214,49 @@ public class MainActivity extends Activity {
                 Gravity.TOP | Gravity.END);
         qp.topMargin = dp(10); qp.rightMargin = dp(10);
         playerBox.addView(qBadge, qp);
+        // YouTube-style overlay controller on the video
+        LinearLayout ovTop = new LinearLayout(this);
+        ovTop.setOrientation(LinearLayout.HORIZONTAL);
+        ovTop.setGravity(Gravity.CENTER_VERTICAL);
+        ovTop.setPadding(dp(12), dp(10), dp(12), dp(18));
+        ovTop.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.argb(190,0,0,0), Color.TRANSPARENT}));
+        TextView livePill = tv(" ● LIVE ", 11, Color.WHITE, true);
+        livePill.setBackground(bg(RED, 6, 0));
+        ovTop.addView(livePill);
+        ovTitle = tv("  Free Live TV", 15, Color.WHITE, true);
+        ovTitle.setSingleLine(true);
+        ovTop.addView(ovTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        playerBox.addView(ovTop, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+
+        overlayBar = new LinearLayout(this);
+        overlayBar.setOrientation(LinearLayout.HORIZONTAL);
+        overlayBar.setGravity(Gravity.CENTER_VERTICAL);
+        overlayBar.setPadding(dp(6), dp(18), dp(6), dp(6));
+        overlayBar.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{Color.argb(205,0,0,0), Color.TRANSPARENT}));
+        ovPlayBtn = ovBtn("▶");
+        ovPlayBtn.setOnClickListener(v -> togglePlay());
+        overlayBar.addView(ovPlayBtn);
+        Button ovPrev = ovBtn("⏮"); ovPrev.setOnClickListener(v -> stepChannel(-1));
+        overlayBar.addView(ovPrev);
+        Button ovNext = ovBtn("⏭"); ovNext.setOnClickListener(v -> stepChannel(1));
+        overlayBar.addView(ovNext);
+        TextView ovLive = tv(" ● LIVE", 12, Color.WHITE, true);
+        overlayBar.addView(ovLive);
+        View ovSp = new View(this);
+        overlayBar.addView(ovSp, new LinearLayout.LayoutParams(0, 1, 1));
+        Button ovQ = ovBtn("Quality");
+        ovQ.setTextSize(13);
+        ovQ.setOnClickListener(v -> showQualityMenu());
+        overlayBar.addView(ovQ);
+        Button ovFs = ovBtn("⛶"); ovFs.setOnClickListener(v -> toggleFullscreen());
+        overlayBar.addView(ovFs);
+        playerBox.addView(overlayBar, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         int w = getResources().getDisplayMetrics().widthPixels;
         root.addView(playerBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, w * 9 / 16));
         video.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
@@ -210,11 +273,9 @@ public class MainActivity extends Activity {
             public void onSurfaceTextureUpdated(SurfaceTexture st) {}
         });
         video.setOnClickListener(v -> {
-            if (mp == null) return;
-            try {
-                if (mp.isPlaying()) { mp.pause(); status.setText("Paused — tap video to play"); }
-                else { mp.start(); status.setText(""); }
-            } catch (Exception ignored) {}
+            boolean show = overlayBar.getVisibility() != View.VISIBLE;
+            overlayBar.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (show) scheduleOverlayHide();
         });
 
         // Now playing bar
@@ -360,6 +421,9 @@ public class MainActivity extends Activity {
         Button sortBtn = smallBtn("Sort: Default");
         sortBtn.setOnClickListener(v -> { sortAz = !sortAz; sortBtn.setText(sortAz ? "Sort: A–Z" : "Sort: Default"); apply(); });
         controls2.addView(sortBtn);
+        adultBtn = smallBtn("🔞 18+");
+        adultBtn.setOnClickListener(v -> { if (adultMode) lockAdult(); else showAgeConfirm(); });
+        controls2.addView(adultBtn);
         body.addView(controls2);
 
         // Category chips
@@ -473,6 +537,9 @@ public class MainActivity extends Activity {
     void play(Channel c) {
         current = c;
         nowName.setText(c.name);
+        if (ovTitle != null) ovTitle.setText("  " + c.name);
+        if (ovPlayBtn != null) ovPlayBtn.setText("⏸");
+        if (overlayBar != null) { overlayBar.setVisibility(View.VISIBLE); scheduleOverlayHide(); }
         nowMeta.setText(c.cat + (c.q.isEmpty() ? "" : " · " + c.q) + " · Live");
         status.setText("Connecting to stream…");
         updateFavBtn();
@@ -639,6 +706,115 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+    Button ovBtn(String s) {
+        Button b = new Button(this);
+        b.setText(s); b.setTextColor(Color.WHITE); b.setTextSize(19);
+        b.setBackgroundColor(Color.TRANSPARENT);
+        b.setMinWidth(dp(46)); b.setMinimumWidth(dp(46));
+        b.setPadding(dp(6), dp(4), dp(6), dp(4));
+        return b;
+    }
+
+    final Runnable hideOverlay = () -> { if (overlayBar != null) overlayBar.setVisibility(View.GONE); };
+    void scheduleOverlayHide() {
+        handler.removeCallbacks(hideOverlay);
+        handler.postDelayed(hideOverlay, 3500);
+    }
+
+    void togglePlay() {
+        if (mp == null) return;
+        try {
+            if (mp.isPlaying()) { mp.pause(); ovPlayBtn.setText("▶"); }
+            else { mp.start(); ovPlayBtn.setText("⏸"); scheduleOverlayHide(); }
+        } catch (Exception ignored) {}
+    }
+
+    void showQualityMenu() {
+        String[] labels = {"Auto — best for internet", "1080p Full HD", "720p HD", "480p Data saver", "360p Slow internet"};
+        String[] values = {"auto", "1080", "720", "480", "360"};
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) if (values[i].equals(chosenQuality)) checked = i;
+        new AlertDialog.Builder(this)
+                .setTitle("Quality")
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    chosenQuality = values[which];
+                    buildQualityRow(); applyQuality(true); d.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+        scheduleOverlayHide();
+    }
+
+    String pinHash(String pin) {
+        int h = 0;
+        for (char c : pin.toCharArray()) h = h * 31 + c;
+        return "h" + h;
+    }
+
+    /** 18+ section: hidden by default, age confirmation, optional PIN. */
+    void showAgeConfirm() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), dp(4));
+        TextView msg = tv("This separate section contains adult channels meant only for viewers aged 18 or older. It stays hidden and locked by default.", 14, Color.DKGRAY, false);
+        box.addView(msg);
+        CheckBox chk = new CheckBox(this);
+        chk.setText("I confirm I am 18 years or older");
+        chk.setPadding(0, dp(12), 0, dp(8));
+        box.addView(chk);
+        String saved = prefs.getString("adult_pin", null);
+        TextView pinLabel = tv(saved != null ? "Enter your 18+ PIN" :
+                "Optional: set a PIN to lock this section (leave empty for no PIN)", 13, Color.DKGRAY, false);
+        box.addView(pinLabel);
+        EditText pin = new EditText(this);
+        pin.setHint("PIN");
+        pin.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        box.addView(pin);
+        AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle("🔞 Adults Only (18+)")
+                .setView(box)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Enter 18+", null)
+                .create();
+        dlg.setOnShowListener(d -> {
+            Button enter = dlg.getButton(AlertDialog.BUTTON_POSITIVE);
+            enter.setEnabled(false);
+            chk.setOnCheckedChangeListener((b, on) -> enter.setEnabled(on));
+            enter.setOnClickListener(v -> {
+                String entered = pin.getText().toString().trim();
+                if (saved != null) {
+                    if (!pinHash(entered).equals(saved)) {
+                        Toast.makeText(this, "Wrong PIN", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                } else if (!entered.isEmpty()) {
+                    if (entered.length() < 4) {
+                        Toast.makeText(this, "PIN must be at least 4 digits, or leave empty", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    prefs.edit().putString("adult_pin", pinHash(entered)).apply();
+                }
+                dlg.dismiss();
+                adultMode = true; cat = "All";
+                adultBtn.setText("🔒 Lock 18+");
+                adultBtn.setTextColor(Color.parseColor("#FF6B73"));
+                load("categories/xxx");
+                Toast.makeText(this, "18+ section open — locks again when app restarts", Toast.LENGTH_LONG).show();
+            });
+        });
+        dlg.show();
+    }
+
+    void lockAdult() {
+        adultMode = false;
+        adultBtn.setText("🔞 18+");
+        adultBtn.setTextColor(TEXT);
+        if (mp != null) try { mp.pause(); } catch (Exception ignored) {}
+        cat = "All";
+        load(SOURCES[0][1]);
+    }
+
     void load(String src) {
         countTv.setText("Loading channels…");
         pool.execute(() -> {
@@ -680,7 +856,7 @@ public class MainActivity extends Activity {
                 if (cur.cat.isEmpty()) cur.cat = "General";
             } else if (cur != null && !line.trim().isEmpty() && !line.startsWith("#")) {
                 cur.url = line.trim();
-                if (!cur.cat.toLowerCase().matches(".*(adult|xxx).*")
+                if ((adultMode || !cur.cat.toLowerCase().matches(".*(adult|xxx).*"))
                         && seen.add(cur.name + "|" + cur.url)) out.add(cur);
                 cur = null;
             }
