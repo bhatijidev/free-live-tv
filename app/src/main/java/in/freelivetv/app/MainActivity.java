@@ -110,6 +110,10 @@ public class MainActivity extends Activity {
     final List<Channel> all = new ArrayList<>();
     final List<Channel> view = new ArrayList<>();
     final Set<String> favs = new HashSet<>();
+    final Set<String> workingUrls = new HashSet<>();
+    final Set<String> deadUrls = new HashSet<>();
+    final List<String> attemptUrls = new ArrayList<>();
+    int attemptIdx = 0, autoSkipCount = 0;
     final Map<String, Bitmap> logoCache = new HashMap<>();
     final ExecutorService pool = Executors.newFixedThreadPool(4);
     String cat = "All";
@@ -162,6 +166,8 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         prefs = getSharedPreferences("fltv", MODE_PRIVATE);
         favs.addAll(prefs.getStringSet("favs", new HashSet<>()));
+        workingUrls.addAll(prefs.getStringSet("working", new HashSet<>()));
+        deadUrls.addAll(prefs.getStringSet("dead", new HashSet<>()));
         buildUi();
         load(SOURCES[0][1]);
     }
@@ -444,7 +450,7 @@ public class MainActivity extends Activity {
         list.setBackgroundColor(BG);
         adapter = new ChannelAdapter();
         list.setAdapter(adapter);
-        list.setOnItemClickListener((p, v, i, id) -> play(view.get(i)));
+        list.setOnItemClickListener((p, v, i, id) -> { autoSkipCount = 0; play(view.get(i)); });
         list.setOnItemLongClickListener((p, v, i, id) -> { toggleFav(view.get(i)); return true; });
         body.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
@@ -475,7 +481,11 @@ public class MainActivity extends Activity {
         int i = -1;
         if (current != null) for (int k = 0; k < view.size(); k++)
             if (view.get(k).url.equals(current.url)) { i = k; break; }
-        i = (i + dir + view.size()) % view.size();
+        for (int k = 0; k < view.size(); k++) {
+            i = (i + dir + view.size()) % view.size();
+            if (!deadUrls.contains(view.get(i).url)) break;
+        }
+        autoSkipCount = 0;
         play(view.get(i));
         list.smoothScrollToPosition(i);
     }
@@ -546,6 +556,10 @@ public class MainActivity extends Activity {
         spinnerBar.setVisibility(View.VISIBLE);
         bufText.setText("Connecting…"); bufText.setVisibility(View.VISIBLE);
         variantInfo.clear(); variantUrls.clear(); buildQualityRow();
+        attemptUrls.clear(); attemptUrls.add(c.url);
+        for (Channel x : all)
+            if (x.name.equalsIgnoreCase(c.name) && !x.url.equals(c.url)) attemptUrls.add(x.url);
+        attemptIdx = 0;
         fetchVariants(c);
         playUrl(c.url);
     }
@@ -562,6 +576,8 @@ public class MainActivity extends Activity {
             mp.setSurface(surface);
             mp.setDataSource(this, Uri.parse(url));
             mp.setOnPreparedListener(m -> {
+                if (current != null) { workingUrls.add(current.url); deadUrls.remove(current.url); saveHealth(); }
+                autoSkipCount = 0;
                 spinnerBar.setVisibility(View.GONE);
                 bufText.setVisibility(View.GONE);
                 status.setText("");
@@ -585,8 +601,7 @@ public class MainActivity extends Activity {
                 }
             });
             mp.setOnErrorListener((m, what, extra) -> {
-                spinnerBar.setVisibility(View.GONE); bufText.setVisibility(View.GONE);
-                status.setText("This stream is offline or blocked. Try another channel.");
+                nextAttempt();
                 return true;
             });
             mp.prepareAsync();
@@ -594,6 +609,46 @@ public class MainActivity extends Activity {
             spinnerBar.setVisibility(View.GONE); bufText.setVisibility(View.GONE);
             status.setText("This stream could not start. Try another channel.");
         }
+    }
+
+    void saveHealth() {
+        prefs.edit().putStringSet("working", new HashSet<>(workingUrls))
+                .putStringSet("dead", new HashSet<>(deadUrls)).apply();
+    }
+
+    int healthRank(Channel c) {
+        return workingUrls.contains(c.url) ? 0 : deadUrls.contains(c.url) ? 2 : 1;
+    }
+
+    /** Alternate source, then auto-skip dead channel to next working one. */
+    void nextAttempt() {
+        if (attemptIdx < attemptUrls.size() - 1) {
+            attemptIdx++;
+            status.setText("That source did not play — trying alternate source "
+                    + (attemptIdx + 1) + "/" + attemptUrls.size() + "…");
+            spinnerBar.setVisibility(View.VISIBLE);
+            bufText.setText("Trying another source…"); bufText.setVisibility(View.VISIBLE);
+            playUrl(attemptUrls.get(attemptIdx));
+            return;
+        }
+        if (current != null) { deadUrls.add(current.url); workingUrls.remove(current.url); saveHealth(); }
+        spinnerBar.setVisibility(View.GONE); bufText.setVisibility(View.GONE);
+        autoSkipCount++;
+        if (autoSkipCount <= 5 && !view.isEmpty()) {
+            int idx = -1;
+            for (int k = 0; k < view.size(); k++)
+                if (current != null && view.get(k).url.equals(current.url)) { idx = k; break; }
+            for (int k = 1; k <= view.size(); k++) {
+                Channel nxt = view.get(((idx + k) % view.size() + view.size()) % view.size());
+                if (!deadUrls.contains(nxt.url)) {
+                    status.setText((current != null ? current.name : "Channel")
+                            + " is offline. Skipping to " + nxt.name + "…");
+                    handler.postDelayed(() -> play(nxt), 900);
+                    return;
+                }
+            }
+        }
+        status.setText("These streams are offline or blocked. Try another channel.");
     }
 
     /** Read the master playlist so the user can pick 1080/720/480/360. */
@@ -900,7 +955,9 @@ public class MainActivity extends Activity {
                     && !c.cat.toLowerCase().contains(q)) continue;
             view.add(c);
         }
-        if (sortAz) view.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
+        if (sortAz) view.sort((a, b) -> healthRank(a) != healthRank(b)
+                ? healthRank(a) - healthRank(b) : a.name.compareToIgnoreCase(b.name));
+        else view.sort((a, b) -> healthRank(a) - healthRank(b));
         countTv.setText(view.size() + " channels" + (favOnly ? " in favorites" : "")
                 + (!cat.equals("All") ? " · " + cat : ""));
         adapter.notifyDataSetChanged();
@@ -935,7 +992,9 @@ public class MainActivity extends Activity {
             texts.setOrientation(LinearLayout.VERTICAL);
             texts.setPadding(dp(12), 0, 0, 0);
             texts.addView(tv(c.name, 15, TEXT, true));
-            texts.addView(tv(c.cat + (c.q.isEmpty() ? "" : " · " + c.q), 12, MUTED, false));
+            texts.addView(tv(c.cat + (c.q.isEmpty() ? "" : " · " + c.q)
+                    + (workingUrls.contains(c.url) ? " · ✓ Working"
+                    : deadUrls.contains(c.url) ? " · ✕ Offline" : ""), 12, MUTED, false));
             row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
             if (favs.contains(c.url)) row.addView(tv("★", 18, GOLD, true));

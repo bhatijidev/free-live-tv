@@ -306,6 +306,13 @@ let all=[],view=[],cat='All',favOnly=false,shown=0,current=null,hls=null;
 const PAGE=96;
 let hdOnly=false;
 let adultMode=false;
+let workingUrls=new Set(JSON.parse(localStorage.getItem('fltv_working')||'[]'));
+let deadUrls=new Set(JSON.parse(localStorage.getItem('fltv_dead')||'[]'));
+let attemptUrls=[],attemptIdx=0,autoSkipCount=0,recoverTried=false;
+function saveHealth(){localStorage.setItem('fltv_working',JSON.stringify([...workingUrls].slice(-500)));localStorage.setItem('fltv_dead',JSON.stringify([...deadUrls].slice(-500)))}
+function markWorking(u){workingUrls.add(u);deadUrls.delete(u);saveHealth()}
+function markDead(u){deadUrls.add(u);workingUrls.delete(u);saveHealth()}
+function healthRank(c){return workingUrls.has(c.url)?0:deadUrls.has(c.url)?2:1}
 let favs=new Set(JSON.parse(localStorage.getItem('fltv_favs')||'[]'));
 $('yr').textContent=new Date().getFullYear();
 
@@ -357,8 +364,9 @@ function apply(){
   const q=$('q').value.trim().toLowerCase();
   view=all.filter(c=>(cat==='All'||c.cat===cat)&&(!favOnly||favs.has(c.url))&&(!hdOnly||/720|1080|4K/.test(c.q))&&(!q||c.name.toLowerCase().includes(q)||c.cat.toLowerCase().includes(q)));
   const sortMode=$('sortSel').value;
-  if(sortMode==='az')view.sort((a,b)=>a.name.localeCompare(b.name));
-  if(sortMode==='hd')view.sort((a,b)=>(parseInt(b.q)||0)-(parseInt(a.q)||0));
+  if(sortMode==='az')view.sort((a,b)=>healthRank(a)-healthRank(b)||a.name.localeCompare(b.name));
+  else if(sortMode==='hd')view.sort((a,b)=>healthRank(a)-healthRank(b)||(parseInt(b.q)||0)-(parseInt(a.q)||0));
+  else view.sort((a,b)=>healthRank(a)-healthRank(b));
   shown=0;grid.innerHTML='';
   countEl.textContent=view.length+' channels'+(favOnly?' in favorites':'')+(cat!=='All'?' · '+cat:'');
   if(!view.length)showEmpty(favOnly?'No favorites yet. Tap ★ on any channel to save it here.':'No channel found. Try another search.');
@@ -372,11 +380,11 @@ function renderMore(){
   const frag=document.createDocumentFragment();
   slice.forEach(c=>{
     const d=document.createElement('div');d.className='card'+(current&&current.url===c.url?' playing':'');
-    d.innerHTML=(c.q?'<span class="q">'+c.q+'</span>':'')+(favs.has(c.url)?'<span class="star">★</span>':'')+
+    d.innerHTML=(workingUrls.has(c.url)?'<span class="q" style="background:#0a7d33">✓ Working</span>':deadUrls.has(c.url)?'<span class="q" style="background:#7a1f1f">✕ Offline</span>':c.q?'<span class="q">'+c.q+'</span>':'')+(favs.has(c.url)?'<span class="star">★</span>':'')+
       '<div class="thumb">'+(c.logo?'<img loading="lazy" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph>📺</span>\'">':'<span class="ph">📺</span>')+'</div>'+
       '<h3></h3><p>'+c.cat+'</p>';
     d.querySelector('h3').textContent=c.name;
-    d.onclick=()=>play(c,true);
+    d.onclick=()=>{autoSkipCount=0;play(c,true)};
     frag.appendChild(d);
   });
   grid.appendChild(frag);
@@ -386,8 +394,25 @@ $('moreBtn').onclick=renderMore;
 
 function setStatus(html){statusEl.innerHTML=html||'';statusEl.classList.toggle('show',!!html)}
 
+function proxyUrls(u){
+  return ['https://corsproxy.io/?url='+encodeURIComponent(u),
+          'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
+}
+function buildAttempts(c){
+  const alts=all.filter(x=>x.name.toLowerCase()===c.name.toLowerCase()&&x.url!==c.url).map(x=>x.url);
+  const direct=[c.url,...alts];
+  const proxied=[];
+  direct.forEach(u=>proxyUrls(u).forEach(pu=>proxied.push(pu)));
+  return [...direct,...proxied];
+}
 function play(c,scroll){
   current=c;
+  attemptUrls=buildAttempts(c);attemptIdx=0;recoverTried=false;
+  startAttempt(scroll);
+}
+function startAttempt(scroll){
+  const c=current;if(!c)return;
+  const url=attemptUrls[attemptIdx];
   $('nowName').textContent=c.name;
   $('nowMeta').textContent=c.cat+(c.q?' · '+c.q:'')+' · Live';
   const lg=$('nowLogo');if(c.logo){lg.src=c.logo;lg.style.display='block';lg.onerror=()=>lg.style.display='none'}else lg.style.display='none';
@@ -398,23 +423,55 @@ function play(c,scroll){
   video.removeAttribute('src');video.load();
   if(window.Hls&&Hls.isSupported()){
     hls=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:60,maxMaxBufferLength:120,backBufferLength:30,maxBufferSize:60*1000*1000,startLevel:-1,abrEwmaDefaultEstimate:1500000,capLevelToPlayerSize:true,fragLoadingMaxRetry:6,manifestLoadingMaxRetry:4,levelLoadingMaxRetry:6});
-    hls.loadSource(c.url);hls.attachMedia(video);
-    hls.on(Hls.Events.MANIFEST_PARSED,()=>{setStatus('');fillQuality();video.play().catch(()=>{})});
+    hls.loadSource(url);hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>{setStatus(attemptIdx>0?'Playing via alternate source ✓':'');markWorking(c.url);autoSkipCount=0;fillQuality();video.play().catch(()=>{})});
     hls.on(Hls.Events.LEVEL_SWITCHED,()=>{updateStats();updateQBadge()});
     hls.on(Hls.Events.ERROR,(e,d)=>{
-      if(d.fatal)setStatus('<b>This stream is not playing in the browser</b> (offline, region-locked, or blocked by the broadcaster). Pick another channel — the Android app plays more streams. <a href="#" id="retry">Retry</a>');
-      const r=$('retry');if(r)r.onclick=ev=>{ev.preventDefault();play(c,false)};
+      if(!d.fatal)return;
+      if(!recoverTried){
+        recoverTried=true;
+        if(d.type===Hls.ErrorTypes.NETWORK_ERROR){setStatus('Network hiccup — reconnecting…');hls.startLoad();return}
+        if(d.type===Hls.ErrorTypes.MEDIA_ERROR){setStatus('Fixing playback…');hls.recoverMediaError();return}
+      }
+      nextAttempt();
     });
   }else if(video.canPlayType('application/vnd.apple.mpegurl')){
-    video.src=c.url;video.play().catch(()=>{});
+    video.src=url;video.play().catch(()=>{});
     video.onplaying=()=>setStatus('');
-    video.onerror=()=>setStatus('<b>This stream is not playing.</b> Pick another channel.');
+    video.onerror=()=>nextAttempt();
   }else setStatus('<b>Your browser cannot play live streams.</b> Try Chrome, or use the Android app.');
   document.querySelectorAll('.card').forEach(el=>el.classList.remove('playing'));
   if(scroll)window.scrollTo({top:0,behavior:'smooth'});
   localStorage.setItem('fltv_last',JSON.stringify(c));
 }
 
+function nextAttempt(){
+  if(attemptIdx<attemptUrls.length-1){
+    attemptIdx++;recoverTried=false;
+    const viaProxy=attemptUrls[attemptIdx].includes('corsproxy')||attemptUrls[attemptIdx].includes('allorigins');
+    setStatus('That source did not play — trying '+(viaProxy?'backup route':'alternate source')+' '+(attemptIdx+1)+'/'+attemptUrls.length+'…');
+    showSpin(true,'Trying another source…');
+    startAttempt(false);
+    return;
+  }
+  // all sources failed
+  if(current)markDead(current.url);
+  showSpin(false);
+  autoSkipCount++;
+  if(autoSkipCount<=5){
+    const idx=view.findIndex(x=>current&&x.url===current.url);
+    for(let k=1;k<=view.length;k++){
+      const nxt=view[(idx+k)%view.length];
+      if(nxt&&!deadUrls.has(nxt.url)){
+        setStatus('<b>'+(current?current.name:'Channel')+' is offline.</b> Skipping to next working channel: <b>'+nxt.name+'</b>…');
+        setTimeout(()=>play(nxt,false),900);
+        return;
+      }
+    }
+  }
+  setStatus('<b>These streams are not playing in the browser</b> (offline, region-locked, or blocked by the broadcaster). Pick another channel — the Android app plays more streams. <a href="#" id="retry">Retry</a>');
+  const r=$('retry');if(r)r.onclick=ev=>{ev.preventDefault();autoSkipCount=0;if(current)play(current,false)};
+}
 $('nowFav').onclick=()=>{
   if(!current)return;
   favs.has(current.url)?favs.delete(current.url):favs.add(current.url);
@@ -567,7 +624,11 @@ fillQuality();
 function stepChannel(dir){
   if(!view.length)return;
   let i=current?view.findIndex(c=>c.url===current.url):-1;
-  i=(i+dir+view.length)%view.length;play(view[i],true);
+  for(let k=0;k<view.length;k++){
+    i=(i+dir+view.length)%view.length;
+    if(!deadUrls.has(view[i].url))break;
+  }
+  autoSkipCount=0;play(view[i],true);
 }
 $('prevBtn').onclick=()=>stepChannel(-1);
 $('nextBtn').onclick=()=>stepChannel(1);
