@@ -64,3 +64,24 @@ Made with ❤️ from India
   subtitle, `T` = translator. The **⚙ Settings** button now opens a **popup** over the page
   (web) like the app's dialog, with a clear "✕ Close — Band karo" button; clicking outside
   the popup or pressing Esc also closes it.
+- **More legal free sources + language filter + best suggestions (v2.0):** new clearly-labelled
+  sources in the source list — 📺 Free-TV India/World (Free-TV/IPTV GitHub project), 📻 Radio
+  India/Hindi/World Top (Radio Browser), 🎵 SomaFM music radio, 🎬 Open Movies (Blender,
+  Creative Commons, via Wikimedia Commons) and 🎬 Free Films (public-domain, Internet Archive),
+  plus more iptv-org categories (Education, Religious, Business, Classic, Family, Lifestyle,
+  Outdoor, Weather, Legislative, Shopping) and language TV lists. **Language filter:** next to
+  the source list, 🌐 Language shows only the languages that actually have channels in the
+  selected country's list, with counts (e.g. India → Hindi/English/Punjabi… as available);
+  radio lists use the station's own language data. **⭐ Best Suggestions:** a row of picks
+  scored by working/favorite/history/news/HD, with offline channels pushed back. **Ultra
+  smooth/fast:** playlist + language results are cached, search uses a prebuilt index, cards
+  use content-visibility, the app list recycles rows (ViewHolder), and radio/movie files play
+  directly in the native player.
+- **Legal safe:** only public, free streams are listed. This project does **not** host, store,
+  proxy or re-stream anything — playback is direct from the broadcaster/host server, with no
+  paywall/login/DRM bypass. Disclaimer + takedown note live in ⚙ Settings and the footer:
+  rights holders should raise removal with the source project/host (so it is removed at the
+  source for everyone) and tell us via a GitHub issue, and we will remove it from our list.
+  The 18+ section stays separate, hidden and locked by default, opening only after age
+  confirmation (optional PIN); adult channels are filtered out of every other source,
+  including suggestions and radio.

@@ -94,14 +94,14 @@ public class MainActivity extends Activity {
     static final int GOLD = Color.parseColor("#FFB020");
 
     static class Channel {
-        String name, logo, cat, url, q;
+        String name, logo, cat, url, q, id = "", lang = "";
     }
 
     final String[][] SOURCES = {
             {"India", "countries/in"}, {"Hindi", "languages/hin"},
             {"Pakistan", "countries/pk"}, {"Bangladesh", "countries/bd"},
             {"Nepal", "countries/np"}, {"Sri Lanka", "countries/lk"},
-            {"UAE", "countries/ae"}, {"UK", "countries/gb"}, {"USA", "countries/us"},
+            {"UAE", "countries/ae"}, {"UK", "countries/uk"}, {"USA", "countries/us"},
             {"World News", "categories/news"}, {"World Movies", "categories/movies"},
             {"World Music", "categories/music"}, {"World Sports", "categories/sports"},
             {"World Kids", "categories/kids"},
@@ -121,11 +121,43 @@ public class MainActivity extends Activity {
             {"World Cooking", "categories/cooking"},
             {"World Travel", "categories/travel"},
             {"World Science", "categories/science"},
-            {"World Relax", "categories/relax"}
+            {"World Relax", "categories/relax"},
+            {"📺 Free-TV India (GitHub)", "ext:freetv-in"},
+            {"📺 Free-TV World (GitHub)", "ext:freetv-world"},
+            {"📻 Radio — India", "ext:radio-in"},
+            {"📻 Radio — Hindi", "ext:radio-hindi"},
+            {"📻 Radio — World Top", "ext:radio-top"},
+            {"🎵 SomaFM Radio (Music)", "ext:somafm"},
+            {"🎬 Open Movies (Blender · CC)", "ext:openmovies"},
+            {"🎬 Free Films — Public Domain", "ext:vod-movies"},
+            {"World Education", "categories/education"},
+            {"World Religious", "categories/religious"},
+            {"World Business", "categories/business"},
+            {"World Classic", "categories/classic"},
+            {"World Family", "categories/family"},
+            {"World Lifestyle", "categories/lifestyle"},
+            {"World Outdoor", "categories/outdoor"},
+            {"World Weather", "categories/weather"},
+            {"World Legislative", "categories/legislative"},
+            {"World Shopping", "categories/shop"},
+            {"English TV", "languages/eng"}, {"Urdu TV", "languages/urd"},
+            {"Bengali TV", "languages/ben"}, {"Punjabi TV", "languages/pan"},
+            {"Tamil TV", "languages/tam"}, {"Telugu TV", "languages/tel"},
+            {"Marathi TV", "languages/mar"}, {"Gujarati TV", "languages/guj"},
+            {"Malayalam TV", "languages/mal"}, {"Kannada TV", "languages/kan"},
+            {"Arabic TV", "languages/ara"}, {"Spanish TV", "languages/spa"},
+            {"French TV", "languages/fra"}
     };
 
     final List<Channel> all = new ArrayList<>();
+    final List<Channel> baseAll = new ArrayList<>();
     final List<Channel> view = new ArrayList<>();
+    final java.util.Map<String, List<Channel>> sourceCache = new HashMap<>();
+    final java.util.Map<String, Set<String>> langSetCache = new HashMap<>();
+    final List<String[]> langAvail = new ArrayList<>(); // code, label, count
+    final java.util.Map<String, Set<String>> langKeep = new HashMap<>();
+    String currentSource = "", langCode = "all", langLabel = "All";
+    Button langBtn; LinearLayout suggRow; TextView suggTitle;
     final Set<String> favs = new HashSet<>();
     final Set<String> workingUrls = new HashSet<>();
     final Set<String> deadUrls = new HashSet<>();
@@ -200,7 +232,7 @@ public class MainActivity extends Activity {
         tzSrc.put("Asia/Kolkata", "countries/in"); tzSrc.put("Asia/Calcutta", "countries/in");
         tzSrc.put("Asia/Karachi", "countries/pk"); tzSrc.put("Asia/Dhaka", "countries/bd");
         tzSrc.put("Asia/Kathmandu", "countries/np"); tzSrc.put("Asia/Colombo", "countries/lk");
-        tzSrc.put("Asia/Dubai", "countries/ae"); tzSrc.put("Europe/London", "countries/gb");
+        tzSrc.put("Asia/Dubai", "countries/ae"); tzSrc.put("Europe/London", "countries/uk");
         tzSrc.put("Asia/Tokyo", "countries/jp"); tzSrc.put("Asia/Seoul", "countries/kr");
         tzSrc.put("Asia/Shanghai", "countries/cn"); tzSrc.put("Europe/Moscow", "countries/ru");
         tzSrc.put("Europe/Berlin", "countries/de"); tzSrc.put("Europe/Paris", "countries/fr");
@@ -218,7 +250,7 @@ public class MainActivity extends Activity {
             regSrc.put("IN", "countries/in"); regSrc.put("PK", "countries/pk");
             regSrc.put("BD", "countries/bd"); regSrc.put("NP", "countries/np");
             regSrc.put("LK", "countries/lk"); regSrc.put("AE", "countries/ae");
-            regSrc.put("GB", "countries/gb"); regSrc.put("US", "countries/us");
+            regSrc.put("GB", "countries/uk"); regSrc.put("US", "countries/us");
             regSrc.put("CA", "countries/ca"); regSrc.put("AU", "countries/au");
             regSrc.put("DE", "countries/de"); regSrc.put("FR", "countries/fr");
             regSrc.put("ES", "countries/es"); regSrc.put("IT", "countries/it");
@@ -237,7 +269,7 @@ public class MainActivity extends Activity {
     Channel pickRandomNews() {
         if (all.isEmpty()) return null;
         java.util.List<Channel> pool = new ArrayList<>();
-        for (Channel c : all) if (c.cat != null && c.cat.toLowerCase().contains("news")) pool.add(c);
+        for (Channel c : all) if (c.cat != null && c.cat.toLowerCase().contains("news") && c.url.contains(".m3u8")) pool.add(c);
         if (pool.isEmpty()) pool.addAll(all);
         java.util.List<Channel> working = new ArrayList<>();
         for (Channel c : pool) if (workingUrls.contains(c.url)) working.add(c);
@@ -602,7 +634,7 @@ public class MainActivity extends Activity {
         controls.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            public void onTextChanged(CharSequence s, int a, int b, int c) { apply(); }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { apply(); buildSuggestions(); }
             public void afterTextChanged(Editable s) {}
         });
         Spinner src = new Spinner(this); srcSpinner = src;
@@ -630,10 +662,20 @@ public class MainActivity extends Activity {
             favOnly = !favOnly;
             prefs.edit().putBoolean("favOnly", favOnly).apply();
             favToggleBtn.setTextColor(favOnly ? GOLD : TEXT);
-            apply();
+            apply(); buildSuggestions();
         });
         controls.addView(favToggleBtn);
         body.addView(controls);
+        // Language filter: country ke hisaab se, jo bhasha available wahi dikhegi
+        LinearLayout langRow = new LinearLayout(this);
+        langRow.setOrientation(LinearLayout.HORIZONTAL);
+        langRow.setGravity(Gravity.CENTER_VERTICAL);
+        langRow.setPadding(dp(12), dp(2), dp(12), dp(2));
+        langBtn = smallBtn("🌐 Language: All");
+        langBtn.setOnClickListener(v -> showLanguageMenu());
+        langRow.addView(langBtn);
+        langRow.addView(tv("   Country me jo bhasha milegi, wahi list me aayegi", 12, MUTED, false));
+        body.addView(langRow);
         // Category chips
         HorizontalScrollView hsv = new HorizontalScrollView(this);
         hsv.setHorizontalScrollBarEnabled(false);
@@ -642,6 +684,17 @@ public class MainActivity extends Activity {
         chipsRow.setPadding(dp(12), dp(6), dp(12), dp(6));
         hsv.addView(chipsRow);
         body.addView(hsv);
+        // ⭐ Best suggestions
+        suggTitle = tv("⭐ Aapke liye — Best Suggestions", 15, TEXT, true);
+        suggTitle.setPadding(dp(14), dp(8), dp(14), dp(2));
+        body.addView(suggTitle);
+        HorizontalScrollView suggScroll = new HorizontalScrollView(this);
+        suggScroll.setHorizontalScrollBarEnabled(false);
+        suggRow = new LinearLayout(this);
+        suggRow.setOrientation(LinearLayout.HORIZONTAL);
+        suggRow.setPadding(dp(12), dp(4), dp(12), dp(6));
+        suggScroll.addView(suggRow);
+        body.addView(suggScroll);
 
         countTv = tv("Loading channels…", 12, MUTED, false);
         countTv.setPadding(dp(14), dp(2), dp(14), dp(6));
@@ -656,9 +709,11 @@ public class MainActivity extends Activity {
         list.setOnItemLongClickListener((p, v, i, id) -> { toggleFav(view.get(i)); return true; });
         body.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        TextView foot = tv("Streams: iptv-org public collection of free-to-air channels. "
-                + "This app does not host or re-stream video; playback is from each broadcaster's server. "
-                + "Logos/names belong to their owners. Long-press a channel to favorite it.", 11, MUTED, false);
+        TextView foot = tv("Legal: sirf public free streams — iptv-org, Free-TV/IPTV (GitHub), Radio Browser, "
+                + "SomaFM, Blender open movies (CC) aur Internet Archive public-domain films. Ye app kuch host, store ya "
+                + "re-stream nahi karti; playback seedha broadcaster/host ke server se hota hai. Koi paywall/DRM bypass nahi. "
+                + "Takedown: rights holder source project/host ko batao aur humein GitHub issue se bata do, hum list se hata denge. "
+                + "18+ section default band/locked hai. Long-press a channel to favorite it.", 11, MUTED, false);
         foot.setPadding(dp(14), dp(8), dp(14), dp(12));
         body.addView(foot);
 
@@ -788,6 +843,20 @@ public class MainActivity extends Activity {
         });
         adultBtn = settingRow(box, adultMode ? "🔒 Lock 18+" : "🔞 18+ section");
         adultBtn.setOnClickListener(v -> { if (adultMode) lockAdult(); else showAgeConfirm(); });
+
+        settingHead(box, "⚖️ Legal — sirf public free streams");
+        Button legalBtn = settingRow(box, "⚖️ Legal / Takedown / 18+ note");
+        legalBtn.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("⚖️ Legal — sirf public free streams")
+                .setMessage("Ye app kuch host, store ya re-stream nahi karti. Sirf publicly available, "
+                        + "free-to-air / free legal streams ki list dikhti hai (iptv-org, Free-TV/IPTV GitHub, "
+                        + "Radio Browser, SomaFM, Blender open movies CC, Internet Archive public-domain films), "
+                        + "aur playback seedha broadcaster/host ke server se hota hai. Koi paywall, login ya DRM bypass nahi.\n\n"
+                        + "Takedown: rights holder pehle source project/host ko batao taaki stream sabke liye source se hate, "
+                        + "aur humein GitHub issue (github.com/bhatijidev/free-live-tv/issues) se bata do — hum list se hata denge.\n\n"
+                        + "18+: adult section alag hai, default band/locked rehta hai, umar ki pushti ke bina nahi khulta. "
+                        + "Baaki sources me adult channel filter rehte hain. Apne region ke kanoon ka dhyan rakhna user ki zimmedari hai.")
+                .setPositiveButton("Samajh gaya", null).show());
 
         settingHead(box, "↺ Reset");
         Button resetBtn = settingRow(box, "Reset all settings to default");
@@ -1252,7 +1321,7 @@ public class MainActivity extends Activity {
         if (c == null) { Toast.makeText(this, "Play a channel first", Toast.LENGTH_SHORT).show(); return; }
         if (favs.contains(c.url)) favs.remove(c.url); else favs.add(c.url);
         prefs.edit().putStringSet("favs", new HashSet<>(favs)).apply();
-        updateFavBtn(); apply();
+        updateFavBtn(); apply(); buildSuggestions();
     }
 
     void updateFavBtn() {
@@ -1261,12 +1330,18 @@ public class MainActivity extends Activity {
 
     void play(Channel c) {
         current = c;
-        if (prefs != null && c != null) prefs.edit().putString("lastUrl", c.url).apply();
+        if (prefs != null && c != null) {
+            Set<String> hist = new HashSet<>(prefs.getStringSet("history", new HashSet<>()));
+            hist.add(c.url);
+            prefs.edit().putString("lastUrl", c.url).putStringSet("history", hist).apply();
+        }
         nowName.setText(c.name);
         if (ovTitle != null) ovTitle.setText("  " + c.name);
         if (ovPlayBtn != null) ovPlayBtn.setText("⏸");
         if (overlayBar != null) { overlayBar.setVisibility(View.VISIBLE); scheduleOverlayHide(); }
-        nowMeta.setText(c.cat + (c.q.isEmpty() ? "" : " · " + c.q) + " · Live");
+        nowMeta.setText(c.cat + (c.q.isEmpty() ? "" : " · " + c.q)
+                + (c.cat.toLowerCase().contains("radio") ? " · 📻 Live Radio"
+                : c.cat.contains("🎬") ? " · 🎬 Movie" : " · Live"));
         status.setText("Connecting to stream…");
         updateFavBtn();
         spinnerBar.setVisibility(View.VISIBLE);
@@ -1278,6 +1353,7 @@ public class MainActivity extends Activity {
         attemptIdx = 0;
         fetchVariants(c);
         playUrl(c.url);
+        buildSuggestions();
     }
 
     void playUrl(String url) {
@@ -1313,7 +1389,7 @@ public class MainActivity extends Activity {
             mp.setOnVideoSizeChangedListener((m, w2, h2) -> {
                 if (w2 > 0 && h2 > 0) { videoW = w2; videoH = h2; applyAspect(); }
                 if (current != null && w2 > 0) {
-                    nowMeta.setText(current.cat + " · " + w2 + "x" + h2 + " · Live");
+                    nowMeta.setText(current.cat + " · " + w2 + "x" + h2);
                     qBadge.setText((chosenQuality.equals("auto") ? "AUTO · " : chosenQuality + "p · ") + h2 + "p");
                 }
             });
@@ -1592,18 +1668,290 @@ public class MainActivity extends Activity {
         load(SOURCES[sourceIdx][1]);
     }
 
+    /* ---------- Aur muft legal sources + language filter + suggestions ---------- */
+    String extM3uUrl(String src) {
+        switch (src) {
+            case "ext:freetv-in": return "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_india.m3u8";
+            case "ext:freetv-world": return "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8";
+            case "ext:vod-movies": return "https://dearbulut.github.io/iptv/playlists/vod/movies.m3u";
+            default: return null;
+        }
+    }
+
+    List<Channel> fetchSource(String src) throws Exception {
+        String key = src + "|" + adultMode;
+        List<Channel> cached = sourceCache.get(key);
+        if (cached != null) return cached;
+        List<Channel> out = new ArrayList<>();
+        String m3u = extM3uUrl(src);
+        if (m3u != null || !src.startsWith("ext:")) {
+            String url = m3u != null ? m3u : "https://iptv-org.github.io/iptv/" + src + ".m3u";
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(15000); conn.setReadTimeout(30000);
+            conn.setRequestProperty("User-Agent", "FreeLiveTV/2.0");
+            out = parse(conn.getInputStream());
+            if (src.equals("ext:vod-movies"))
+                for (Channel c : out) if (c.cat == null || c.cat.equals("General")) c.cat = "Free Films";
+        } else if (src.startsWith("ext:radio-")) {
+            String q = src.equals("ext:radio-in") ? "country=India"
+                    : src.equals("ext:radio-hindi") ? "language=hindi" : "order=clickcount";
+            String url = "https://de1.api.radio-browser.info/json/stations/search?" + q
+                    + "&hidebroken=true&order=clickcount&reverse=true&limit=400";
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(15000); conn.setReadTimeout(30000);
+            conn.setRequestProperty("User-Agent", "FreeLiveTV/2.0");
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"))) {
+                String line; while ((line = br.readLine()) != null) sb.append(line);
+            }
+            org.json.JSONArray arr = new org.json.JSONArray(sb.toString());
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONObject s = arr.getJSONObject(i);
+                String u = s.optString("url_resolved", "");
+                String name = s.optString("name", "Radio").trim();
+                String tags = s.optString("tags", "");
+                if (u.isEmpty() || (name + tags).toLowerCase().matches(".*(adult|xxx).*")) continue;
+                Channel c = new Channel();
+                c.name = name; c.url = u; c.logo = s.optString("favicon", "");
+                c.id = s.optString("stationuuid", "");
+                String tag = tags.split(",")[0].trim();
+                c.cat = "📻 Radio" + (tag.isEmpty() ? "" : " · " + tag);
+                c.q = s.optInt("bitrate", 0) > 0 ? s.optInt("bitrate") + " kbps" : "";
+                c.lang = s.optString("language", "").toLowerCase();
+                out.add(c);
+            }
+        } else if (src.equals("ext:somafm")) {
+            String[][] soma = {{"Groove Salad","groovesalad","Chill"},{"Sonic Universe","sonicuniverse","Jazz"},
+                {"Secret Agent","secretagent","Lounge"},{"Fluid","fluid","Chill"},{"Lush","lush","Chill"},
+                {"Drone Zone","dronezone","Ambient"},{"DEF CON Radio","defcon","Electronic"},
+                {"Seven Inch Soul","seveninch","Soul"},{"Folk Forward","folkfwd","Folk"},
+                {"Mission Control","missioncontrol","Ambient"},{"Vaporwaves","vaporwaves","Electronic"},
+                {"Cliqhop IDM","cliqhop","Electronic"},{"Metal Detector","metal","Metal"},
+                {"Poptron","poptron","Pop"},{"Indie Pop Rocks","indiepop","Indie"},
+                {"Underground 80s","u80s","80s"},{"Illinois Street Lounge","illstreet","Lounge"},
+                {"Covers","covers","Covers"},{"SF Police Scanner","scanner","Scanner"}};
+            for (String[] s : soma) {
+                Channel c = new Channel();
+                c.name = "SomaFM — " + s[0]; c.id = s[1]; c.logo = ""; c.q = "";
+                c.cat = "🎵 Radio · " + s[2]; c.lang = "english";
+                c.url = "https://ice1.somafm.com/" + s[1] + "-128-mp3";
+                out.add(c);
+            }
+        } else if (src.equals("ext:openmovies")) {
+            String[][] films = {
+                {"Big Buck Bunny (2008)","https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.720p.vp9.webm","Animation · CC BY · Blender"},
+                {"Sintel (2010)","https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.720p.vp9.webm","Fantasy · CC BY · Blender"},
+                {"Tears of Steel (2012)","https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.480p.vp9.webm","Sci-Fi · CC BY · Blender"},
+                {"Elephants Dream (2006)","https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a2/Elephants_Dream_%282006%29.webm/Elephants_Dream_%282006%29.webm.480p.vp9.webm","Animation · CC BY · Blender"},
+                {"Sita Sings the Blues (2008)","https://archive.org/download/Sita_Sings_the_Blues/SITA_SINGS_MOVIE_ONLY.mp4","Animation · CC0 · Archive"},
+                {"Nosferatu (1922)","https://archive.org/download/nosferatu_1922/nosferatu_1922.mp4","Silent Classic · Public Domain"}};
+            for (String[] f : films) {
+                Channel c = new Channel();
+                c.name = f[0]; c.url = f[1]; c.cat = "🎬 " + f[2];
+                c.logo = ""; c.q = "720p"; c.lang = "english";
+                out.add(c);
+            }
+        }
+        sourceCache.put(key, out);
+        return out;
+    }
+
+    String[][] countryLangs(String src) {
+        switch (src) {
+            case "countries/in": case "ext:freetv-in":
+                return new String[][]{{"hin","Hindi"},{"eng","English"},{"pan","Punjabi"},{"ben","Bengali"},
+                    {"tam","Tamil"},{"tel","Telugu"},{"mar","Marathi"},{"guj","Gujarati"},{"mal","Malayalam"},
+                    {"kan","Kannada"},{"urd","Urdu"},{"asm","Assamese"},{"ori","Odia"}};
+            case "countries/pk": return new String[][]{{"urd","Urdu"},{"eng","English"},{"pan","Punjabi"},{"pus","Pashto"},{"snd","Sindhi"}};
+            case "countries/bd": return new String[][]{{"ben","Bengali"},{"eng","English"}};
+            case "countries/np": return new String[][]{{"nep","Nepali"},{"hin","Hindi"},{"eng","English"}};
+            case "countries/lk": return new String[][]{{"sin","Sinhala"},{"tam","Tamil"},{"eng","English"}};
+            case "countries/ae": return new String[][]{{"ara","Arabic"},{"eng","English"},{"hin","Hindi"},{"urd","Urdu"},{"mal","Malayalam"}};
+            case "countries/sa": return new String[][]{{"ara","Arabic"},{"eng","English"},{"urd","Urdu"}};
+            case "countries/uk": return new String[][]{{"eng","English"},{"hin","Hindi"},{"pan","Punjabi"},{"urd","Urdu"},{"ben","Bengali"}};
+            case "countries/us": return new String[][]{{"eng","English"},{"spa","Spanish"},{"hin","Hindi"},{"zho","Chinese"}};
+            case "countries/ca": return new String[][]{{"eng","English"},{"fra","French"},{"hin","Hindi"},{"pan","Punjabi"}};
+            case "countries/au": return new String[][]{{"eng","English"},{"hin","Hindi"},{"zho","Chinese"},{"ara","Arabic"}};
+            case "countries/de": return new String[][]{{"deu","German"},{"eng","English"},{"tur","Turkish"}};
+            case "countries/fr": return new String[][]{{"fra","French"},{"eng","English"},{"ara","Arabic"}};
+            case "countries/es": return new String[][]{{"spa","Spanish"},{"cat","Catalan"},{"eng","English"}};
+            case "countries/it": return new String[][]{{"ita","Italian"},{"eng","English"}};
+            case "countries/jp": return new String[][]{{"jpn","Japanese"},{"eng","English"}};
+            case "countries/kr": return new String[][]{{"kor","Korean"},{"eng","English"}};
+            case "countries/cn": return new String[][]{{"zho","Chinese"},{"eng","English"}};
+            case "countries/ru": return new String[][]{{"rus","Russian"},{"eng","English"}};
+            case "countries/br": return new String[][]{{"por","Portuguese"},{"eng","English"},{"spa","Spanish"}};
+            case "countries/mx": return new String[][]{{"spa","Spanish"},{"eng","English"}};
+            case "countries/tr": return new String[][]{{"tur","Turkish"},{"eng","English"},{"ara","Arabic"}};
+            case "index": case "ext:freetv-world":
+                return new String[][]{{"hin","Hindi"},{"eng","English"},{"urd","Urdu"},{"ara","Arabic"},
+                    {"spa","Spanish"},{"fra","French"},{"deu","German"},{"por","Portuguese"},{"rus","Russian"},{"tur","Turkish"}};
+            default: return null;
+        }
+    }
+
+    void updateLanguageOptions(String src) {
+        langAvail.clear(); langKeep.clear(); langCode = "all"; langLabel = "All";
+        if (langBtn != null) langBtn.setText("🌐 Language: All");
+        boolean hasLang = false;
+        for (Channel c : baseAll) if (c.lang != null && !c.lang.isEmpty()) { hasLang = true; break; }
+        if (hasLang) {
+            Map<String, Integer> counts = new HashMap<>();
+            for (Channel c : baseAll) {
+                String l = c.lang == null ? "" : c.lang.split(",")[0].trim();
+                if (!l.isEmpty()) counts.put(l, counts.getOrDefault(l, 0) + 1);
+            }
+            List<Map.Entry<String, Integer>> es = new ArrayList<>(counts.entrySet());
+            es.sort((a, b) -> b.getValue() - a.getValue());
+            for (Map.Entry<String, Integer> e : es)
+                langAvail.add(new String[]{"lang:" + e.getKey(),
+                        e.getKey().substring(0, 1).toUpperCase() + e.getKey().substring(1),
+                        String.valueOf(e.getValue())});
+            return;
+        }
+        String[][] cand = countryLangs(src);
+        if (cand == null) return;
+        if (langBtn != null) langBtn.setText("🌐 Language check ho raha hai…");
+        final List<Channel> base = new ArrayList<>(baseAll);
+        pool.execute(() -> {
+            List<String[]> avail = new ArrayList<>();
+            Map<String, Set<String>> keep = new HashMap<>();
+            for (String[] cl : cand) {
+                try {
+                    Set<String> set = langSetCache.get(cl[0]);
+                    if (set == null) {
+                        HttpURLConnection conn = (HttpURLConnection) new URL(
+                                "https://iptv-org.github.io/iptv/languages/" + cl[0] + ".m3u").openConnection();
+                        conn.setConnectTimeout(15000); conn.setReadTimeout(30000);
+                        conn.setRequestProperty("User-Agent", "FreeLiveTV/2.0");
+                        set = new HashSet<>();
+                        for (Channel c : parse(conn.getInputStream())) {
+                            set.add(c.url);
+                            if (c.id != null && !c.id.isEmpty()) set.add("id:" + c.id);
+                        }
+                        langSetCache.put(cl[0], set);
+                    }
+                    Set<String> k = new HashSet<>();
+                    for (Channel c : base)
+                        if (set.contains(c.url) || (c.id != null && set.contains("id:" + c.id))) k.add(c.url);
+                    if (!k.isEmpty()) {
+                        avail.add(new String[]{cl[0], cl[1], String.valueOf(k.size())});
+                        keep.put(cl[0], k);
+                    }
+                } catch (Exception ignored) {}
+            }
+            avail.sort((a, b) -> Integer.parseInt(b[2]) - Integer.parseInt(a[2]));
+            runOnUiThread(() -> {
+                if (!src.equals(currentSource)) return;
+                langAvail.clear(); langAvail.addAll(avail);
+                langKeep.clear(); langKeep.putAll(keep);
+                if (langBtn != null) langBtn.setText("🌐 Language: All");
+            });
+        });
+    }
+
+    void showLanguageMenu() {
+        if (langAvail.isEmpty()) {
+            Toast.makeText(this, "Is list me language filter nahi hai — country wali list chuno", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String[] items = new String[langAvail.size() + 1];
+        items[0] = "🌐 All languages (" + baseAll.size() + ")";
+        for (int i = 0; i < langAvail.size(); i++)
+            items[i + 1] = "🌐 " + langAvail.get(i)[1] + " (" + langAvail.get(i)[2] + " channel)";
+        new AlertDialog.Builder(this).setTitle("🌐 Language — jo available hai wahi")
+                .setItems(items, (d, w) -> {
+                    if (w == 0) applyLanguage("all", "All");
+                    else applyLanguage(langAvail.get(w - 1)[0], langAvail.get(w - 1)[1]);
+                }).show();
+    }
+
+    void applyLanguage(String code, String label) {
+        langCode = code; langLabel = label; cat = "All";
+        prefs.edit().putString("cat", "All").apply();
+        all.clear();
+        if (code.equals("all")) all.addAll(baseAll);
+        else if (code.startsWith("lang:")) {
+            String l = code.substring(5);
+            for (Channel c : baseAll)
+                if (c.lang != null && c.lang.split(",")[0].trim().equals(l)) all.add(c);
+        } else {
+            Set<String> keep = langKeep.get(code);
+            if (keep != null) for (Channel c : baseAll) if (keep.contains(c.url)) all.add(c);
+            else all.addAll(baseAll);
+        }
+        if (langBtn != null) langBtn.setText("🌐 Language: " + label);
+        buildChips(); apply(); buildSuggestions();
+        if (!code.equals("all"))
+            Toast.makeText(this, "🌐 " + label + " ke " + all.size() + " channel mile", Toast.LENGTH_LONG).show();
+    }
+
+    void buildSuggestions() {
+        if (suggRow == null) return;
+        suggRow.removeAllViews();
+        boolean show = !all.isEmpty() && !favOnly
+                && (search == null || search.getText().toString().trim().isEmpty());
+        if (suggTitle != null) suggTitle.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show) return;
+        Set<String> history = prefs != null
+                ? prefs.getStringSet("history", new HashSet<>()) : new HashSet<>();
+        Map<String, Integer> favCats = new HashMap<>();
+        for (Channel c : baseAll) if (favs.contains(c.url))
+            favCats.put(c.cat, favCats.getOrDefault(c.cat, 0) + 1);
+        List<Channel> scored = new ArrayList<>();
+        for (Channel c : all)
+            if (adultMode || !(c.cat + c.name).toLowerCase().matches(".*(adult|xxx).*")) scored.add(c);
+        scored.sort((a, b) -> Integer.compare(suggScore(b, history, favCats), suggScore(a, history, favCats)));
+        Set<String> seen = new HashSet<>();
+        int added = 0;
+        for (Channel c : scored) {
+            if (added >= 12 || suggScore(c, history, favCats) <= -50) break;
+            if (!seen.add(c.name.toLowerCase())) continue;
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(bg(CARD, 14, BORDER));
+            card.setPadding(dp(12), dp(10), dp(12), dp(10));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(158), ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(10);
+            card.setLayoutParams(lp);
+            String icon = c.cat.toLowerCase().contains("radio") ? "📻"
+                    : c.cat.contains("🎬") ? "🎬" : "📺";
+            TextView t1 = tv(icon + " " + c.name, 14, TEXT, true);
+            t1.setMaxLines(2);
+            card.addView(t1);
+            card.addView(tv(c.cat + (workingUrls.contains(c.url) ? " · ✓ Working" : ""), 11, MUTED, false));
+            card.setOnClickListener(v -> { autoSkipCount = 0; play(c); });
+            suggRow.addView(card);
+            added++;
+        }
+        if (suggTitle != null) suggTitle.setVisibility(added >= 3 ? View.VISIBLE : View.GONE);
+    }
+
+    int suggScore(Channel c, Set<String> history, Map<String, Integer> favCats) {
+        int s = 0;
+        if (deadUrls.contains(c.url)) s -= 100;
+        if (workingUrls.contains(c.url)) s += 30;
+        if (favs.contains(c.url)) s += 50;
+        if (history.contains(c.url)) s += 18;
+        if (favCats.containsKey(c.cat)) s += Math.min(20, favCats.get(c.cat) * 6);
+        if (c.cat.toLowerCase().contains("news")) s += 8;
+        if (c.q.contains("720") || c.q.contains("1080") || c.q.contains("4K")) s += 6;
+        if (current != null && c.url.equals(current.url)) s -= 60;
+        return s;
+    }
+
     void load(String src) {
+        currentSource = src;
         countTv.setText("Loading channels…");
         pool.execute(() -> {
             try {
-                HttpURLConnection conn = (HttpURLConnection) new URL(
-                        "https://iptv-org.github.io/iptv/" + src + ".m3u").openConnection();
-                conn.setConnectTimeout(15000); conn.setReadTimeout(30000);
-                conn.setRequestProperty("User-Agent", "FreeLiveTV/1.0");
-                List<Channel> parsed = parse(conn.getInputStream());
+                List<Channel> parsed = fetchSource(src);
                 runOnUiThread(() -> {
+                    if (!src.equals(currentSource)) return;
+                    baseAll.clear(); baseAll.addAll(parsed);
                     all.clear(); all.addAll(parsed);
-                    buildChips(); apply();
+                    buildChips(); apply(); buildSuggestions();
+                    updateLanguageOptions(src);
                     if (autoStartPending && !adultMode && current == null) {
                         autoStartPending = false;
                         Channel pick = pickRandomNews();
@@ -1633,6 +1981,7 @@ public class MainActivity extends Activity {
         List<Channel> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         Pattern logoP = Pattern.compile("tvg-logo=\"([^\"]*)\"");
+        Pattern idP = Pattern.compile("tvg-id=\"([^\"]*)\"");
         Pattern groupP = Pattern.compile("group-title=\"([^\"]*)\"");
         Pattern qP = Pattern.compile("\\((\\d+p|4K)\\)", Pattern.CASE_INSENSITIVE);
         BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
@@ -1646,12 +1995,14 @@ public class MainActivity extends Activity {
                 cur.name = name.replaceAll("\\s*\\((\\d+p|HD|SD|FHD|4K)\\)\\s*", " ").trim();
                 Matcher lm = logoP.matcher(line);
                 cur.logo = lm.find() ? lm.group(1) : "";
+                Matcher im = idP.matcher(line);
+                cur.id = im.find() ? im.group(1) : "";
                 Matcher gm = groupP.matcher(line);
                 cur.cat = gm.find() ? gm.group(1).split(";")[0].trim() : "General";
                 if (cur.cat.isEmpty()) cur.cat = "General";
             } else if (cur != null && !line.trim().isEmpty() && !line.startsWith("#")) {
                 cur.url = line.trim();
-                if ((adultMode || !cur.cat.toLowerCase().matches(".*(adult|xxx).*"))
+                if ((adultMode || !(cur.cat + " " + cur.name).toLowerCase().matches(".*(adult|xxx|18\\+).*"))
                         && seen.add(cur.name + "|" + cur.url)) out.add(cur);
                 cur = null;
             }
@@ -1699,8 +2050,13 @@ public class MainActivity extends Activity {
                 ? healthRank(a) - healthRank(b) : a.name.compareToIgnoreCase(b.name));
         else view.sort((a, b) -> healthRank(a) - healthRank(b));
         countTv.setText(view.size() + " channels" + (favOnly ? " in favorites" : "")
-                + (!cat.equals("All") ? " · " + cat : ""));
+                + (!cat.equals("All") ? " · " + cat : "")
+                + (!langCode.equals("all") ? " · 🌐 " + langLabel : ""));
         adapter.notifyDataSetChanged();
+    }
+
+    static class Holder {
+        LinearLayout row, texts; ImageView img; TextView name, meta, star;
     }
 
     class ChannelAdapter extends BaseAdapter {
@@ -1710,36 +2066,48 @@ public class MainActivity extends Activity {
 
         public View getView(int i, View convert, ViewGroup parent) {
             Channel c = view.get(i);
-            LinearLayout row = new LinearLayout(MainActivity.this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackground(bg(current != null && current.url.equals(c.url)
+            Holder hd;
+            if (convert != null && convert.getTag() instanceof Holder) {
+                hd = (Holder) convert.getTag();
+            } else {
+                hd = new Holder();
+                hd.row = new LinearLayout(MainActivity.this);
+                hd.row.setOrientation(LinearLayout.HORIZONTAL);
+                hd.row.setGravity(Gravity.CENTER_VERTICAL);
+                hd.row.setPadding(dp(12), dp(10), dp(12), dp(10));
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rlp.setMargins(dp(12), dp(5), dp(12), dp(5));
+                hd.row.setLayoutParams(rlp);
+                hd.img = new ImageView(MainActivity.this);
+                hd.img.setBackground(bg(Color.WHITE, 10, 0));
+                hd.img.setPadding(dp(5), dp(5), dp(5), dp(5));
+                hd.img.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                hd.row.addView(hd.img, new LinearLayout.LayoutParams(dp(64), dp(52)));
+                hd.texts = new LinearLayout(MainActivity.this);
+                hd.texts.setOrientation(LinearLayout.VERTICAL);
+                hd.texts.setPadding(dp(12), 0, 0, 0);
+                hd.name = tv("", 15, TEXT, true);
+                hd.meta = tv("", 12, MUTED, false);
+                hd.texts.addView(hd.name);
+                hd.texts.addView(hd.meta);
+                hd.row.addView(hd.texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+                hd.star = tv("★", 18, GOLD, true);
+                hd.row.addView(hd.star);
+                hd.row.addView(tv("  ▶", 15, Color.parseColor("#FF6B73"), true));
+                hd.row.setTag(hd);
+            }
+            hd.row.setBackground(bg(current != null && current.url.equals(c.url)
                     ? Color.parseColor("#2A1220") : CARD, 14, BORDER));
-            row.setPadding(dp(12), dp(10), dp(12), dp(10));
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rlp.setMargins(dp(12), dp(5), dp(12), dp(5));
-            row.setLayoutParams(rlp);
-
-            ImageView img = new ImageView(MainActivity.this);
-            img.setBackground(bg(Color.WHITE, 10, 0));
-            img.setPadding(dp(5), dp(5), dp(5), dp(5));
-            img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            row.addView(img, new LinearLayout.LayoutParams(dp(64), dp(52)));
-            loadLogo(c.logo, img);
-
-            LinearLayout texts = new LinearLayout(MainActivity.this);
-            texts.setOrientation(LinearLayout.VERTICAL);
-            texts.setPadding(dp(12), 0, 0, 0);
-            texts.addView(tv(c.name, 15, TEXT, true));
-            texts.addView(tv(c.cat + (c.q.isEmpty() ? "" : " · " + c.q)
+            String icon = c.cat.toLowerCase().contains("radio") ? "📻 "
+                    : c.cat.contains("🎬") ? "🎬 " : "";
+            hd.name.setText(icon + c.name);
+            hd.meta.setText(c.cat + (c.q.isEmpty() ? "" : " · " + c.q)
                     + (workingUrls.contains(c.url) ? " · ✓ Working"
-                    : deadUrls.contains(c.url) ? " · ✕ Offline" : ""), 12, MUTED, false));
-            row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-
-            if (favs.contains(c.url)) row.addView(tv("★", 18, GOLD, true));
-            row.addView(tv("  ▶", 15, Color.parseColor("#FF6B73"), true));
-            return row;
+                    : deadUrls.contains(c.url) ? " · ✕ Offline" : ""));
+            hd.star.setVisibility(favs.contains(c.url) ? View.VISIBLE : View.GONE);
+            loadLogo(c.logo, hd.img);
+            return hd.row;
         }
     }
 

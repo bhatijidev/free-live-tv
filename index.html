@@ -7,6 +7,9 @@
 <meta name="description" content="Watch free-to-air live TV channels in your browser. News, movies, music, sports, kids and more. No sign-up.">
 <meta name="theme-color" content="#0b0e17">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23e50914'/><polygon points='38,28 74,50 38,72' fill='white'/></svg>">
+<link rel="preconnect" href="https://iptv-org.github.io">
+<link rel="preconnect" href="https://raw.githubusercontent.com">
+<link rel="preconnect" href="https://de1.api.radio-browser.info">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -47,7 +50,14 @@ video{display:block;background:#000}
 .chip small{opacity:.75;font-weight:500}
 .count{color:var(--muted);font-size:13px;padding:10px 2px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:14px;padding-bottom:10px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 12px 13px;cursor:pointer;text-align:center;transition:transform .15s,border-color .15s;position:relative}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 12px 13px;cursor:pointer;text-align:center;transition:transform .15s,border-color .15s;position:relative;content-visibility:auto;contain-intrinsic-size:auto 168px}
+.sugg{margin-top:18px;display:none}.sugg.show{display:block}
+.sugg h2{font-size:17px;margin-bottom:4px}.sugg p{color:var(--muted);font-size:12px;margin-bottom:10px}
+.sugg-row{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+.sugg-row::-webkit-scrollbar{display:none}
+.sugg .card{flex:0 0 158px}
+#langSel{max-width:210px}
+@media(max-width:640px){#langSel{max-width:150px}.search{flex-wrap:wrap}}
 .card:hover{transform:translateY(-3px);border-color:#3a4670}
 .card.playing{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
 .card .thumb{height:72px;display:grid;place-items:center;background:linear-gradient(160deg,#fff,#dfe6f5);border-radius:12px;margin-bottom:11px;overflow:hidden}
@@ -195,22 +205,16 @@ footer b{color:var(--text)}
     <div class="live-dot"><i></i>LIVE</div>
     <div class="search">
       <input id="q" type="search" placeholder="Search channels… e.g. Aaj Tak, DD, music" autocomplete="off">
-      <select id="src" title="Channel list">
+      <select id="src" title="Channel list — source chuno">
+        <optgroup label="📺 TV — Country ke hisaab se">
         <option value="countries/in">🇮🇳 India</option>
-        <option value="languages/hin">Hindi</option>
         <option value="countries/pk">Pakistan</option>
         <option value="countries/bd">Bangladesh</option>
         <option value="countries/np">Nepal</option>
         <option value="countries/lk">Sri Lanka</option>
         <option value="countries/ae">UAE</option>
-        <option value="countries/gb">UK</option>
+        <option value="countries/uk">UK</option>
         <option value="countries/us">USA</option>
-        <option value="categories/news">World News</option>
-        <option value="categories/movies">World Movies</option>
-        <option value="categories/music">World Music</option>
-        <option value="categories/sports">World Sports</option>
-        <option value="categories/kids">World Kids</option>
-        <option value="index">🌍 International — All World</option>
         <option value="countries/ca">Canada</option><option value="countries/au">Australia</option>
         <option value="countries/de">Germany</option><option value="countries/fr">France</option>
         <option value="countries/es">Spain</option><option value="countries/it">Italy</option>
@@ -218,6 +222,24 @@ footer b{color:var(--text)}
         <option value="countries/cn">China</option><option value="countries/ru">Russia</option>
         <option value="countries/br">Brazil</option><option value="countries/mx">Mexico</option>
         <option value="countries/tr">Turkey</option><option value="countries/sa">Saudi Arabia</option>
+        <option value="index">🌍 International — All World</option>
+        </optgroup>
+        <optgroup label="🎬 Aur Muft Sources (Legal / Public)">
+        <option value="ext:freetv-in">📺 Free-TV India (GitHub)</option>
+        <option value="ext:freetv-world">📺 Free-TV World (GitHub)</option>
+        <option value="ext:radio-in">📻 Radio — India</option>
+        <option value="ext:radio-hindi">📻 Radio — Hindi</option>
+        <option value="ext:radio-top">📻 Radio — World Top</option>
+        <option value="ext:somafm">🎵 SomaFM Radio (Music)</option>
+        <option value="ext:openmovies">🎬 Open Movies (Blender · CC)</option>
+        <option value="ext:vod-movies">🎬 Free Films — Public Domain</option>
+        </optgroup>
+        <optgroup label="🗂 TV — Category ke hisaab se">
+        <option value="categories/news">World News</option>
+        <option value="categories/movies">World Movies</option>
+        <option value="categories/music">World Music</option>
+        <option value="categories/sports">World Sports</option>
+        <option value="categories/kids">World Kids</option>
         <option value="categories/entertainment">World Entertainment</option>
         <option value="categories/comedy">World Comedy</option>
         <option value="categories/documentary">World Documentary</option>
@@ -227,6 +249,36 @@ footer b{color:var(--text)}
         <option value="categories/travel">World Travel</option>
         <option value="categories/science">World Science</option>
         <option value="categories/relax">World Relax</option>
+        <option value="categories/education">World Education</option>
+        <option value="categories/religious">World Religious</option>
+        <option value="categories/business">World Business</option>
+        <option value="categories/classic">World Classic</option>
+        <option value="categories/family">World Family</option>
+        <option value="categories/lifestyle">World Lifestyle</option>
+        <option value="categories/outdoor">World Outdoor</option>
+        <option value="categories/weather">World Weather</option>
+        <option value="categories/legislative">World Legislative</option>
+        <option value="categories/shop">World Shopping</option>
+        </optgroup>
+        <optgroup label="🌐 TV — Bhasha ke hisaab se">
+        <option value="languages/hin">Hindi TV</option>
+        <option value="languages/eng">English TV</option>
+        <option value="languages/urd">Urdu TV</option>
+        <option value="languages/ben">Bengali TV</option>
+        <option value="languages/pan">Punjabi TV</option>
+        <option value="languages/tam">Tamil TV</option>
+        <option value="languages/tel">Telugu TV</option>
+        <option value="languages/mar">Marathi TV</option>
+        <option value="languages/guj">Gujarati TV</option>
+        <option value="languages/mal">Malayalam TV</option>
+        <option value="languages/kan">Kannada TV</option>
+        <option value="languages/ara">Arabic TV</option>
+        <option value="languages/spa">Spanish TV</option>
+        <option value="languages/fra">French TV</option>
+        </optgroup>
+      </select>
+      <select id="langSel" title="Language filter — country me jo bhasha available hai wahi dikhegi" disabled>
+        <option value="all">🌐 Language: All</option>
       </select>
       <button class="btn" id="favToggle">★ Favorites</button>
       <button class="btn" id="settingsBtn" title="All settings">⚙ Settings</button>
@@ -401,6 +453,24 @@ footer b{color:var(--text)}
     </div>
       </div>
       <div class="set-sec">
+        <h3>⚖️ Legal — sirf public free streams</h3>
+        <p style="color:var(--muted);font-size:13px;line-height:1.7">
+          Ye app/website <b>kuch host, store ya re-stream nahi karti</b>. Sirf publicly available,
+          free-to-air / free legal streams ki list dikhti hai (iptv-org, Free-TV/IPTV GitHub project,
+          Radio Browser, SomaFM, Blender open movies — Creative Commons, aur Internet Archive ki
+          public-domain films), aur playback seedha broadcaster/host ke apne server se hota hai.
+          Koi paywall, login ya DRM bypass nahi hota. Channel naam/logo unke maliko ke hain.
+          Kuch stream offline, region-locked ya broadcaster dwara browser me blocked ho sakte hain —
+          dusra channel chalao. Apne desh/region ke kanoon ka dhyan rakhna user ki zimmedari hai.<br>
+          <b>Takedown:</b> agar aap rights holder hain aur koi stream hatwana hai, to pehle source
+          project/host ko batao taaki wo sabke liye source se hate, aur humein bhi
+          <a href="https://github.com/bhatijidev/free-live-tv/issues" target="_blank" rel="noopener">GitHub issue</a>
+          se bata do — hum use apni list se hata denge.<br>
+          <b>18+:</b> adult section alag hai, default band/locked rehta hai, aur umar ki pushti
+          (aur chaaho to PIN) ke bina nahi khulta. Baaki sab sources me adult channel filter rehte hain.
+        </p>
+      </div>
+      <div class="set-sec">
         <h3>↺ Reset</h3>
         <div class="set-row">
           <button class="cbtn" id="resetSettings">Reset all settings to default</button>
@@ -411,6 +481,9 @@ footer b{color:var(--text)}
     </div>
   </div>
   <div class="adultbar" id="adultBar"><span>🔞 <b>18+ section is open.</b> Adults only. It locks again when you reload or tap Lock.</span><span style="flex:1"></span><button class="cbtn" id="adultLock">🔒 Lock 18+</button></div>
+  <section class="sugg" id="sugg"><h2>⭐ Aapke liye — Best Suggestions</h2>
+    <p>Chalne wale, pasandeeda aur khabar wale channel pehle. Jo band hai wo peeche.</p>
+    <div class="sugg-row" id="suggRow"></div></section>
   <div class="chips" id="chips"></div>
   <div class="count" id="count">Loading channels…</div>
   <div class="grid" id="grid"></div>
@@ -436,19 +509,27 @@ footer b{color:var(--text)}
 
 <footer>
   <b>About &amp; copyright:</b> Free Live TV does not host, store or re-stream any video. Channel lists come from the public
-  <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a> collection of publicly available,
-  free-to-air streams, and playback happens directly from each broadcaster's own server. All channel names and logos belong to
+  public, legal sources — <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a>,
+  <a href="https://github.com/Free-TV/IPTV" target="_blank" rel="noopener">Free-TV/IPTV</a> (GitHub),
+<a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>,
+  <a href="https://somafm.com" target="_blank" rel="noopener">SomaFM</a>, Blender open movies (Creative Commons, via Wikimedia Commons)
+  and public-domain films from the Internet Archive — and playback happens directly from each broadcaster's / host's own server. All channel names and logos belong to
   their respective owners. Some streams may be offline, region-locked, or blocked by the broadcaster in a web browser — try another
-  channel, or use the Android app where more streams play. If you are a rights holder and want a stream removed, please raise it with
-  the iptv-org project / the stream host so it is removed at the source for everyone.<br>
+  channel, or use the Android app where more streams play. No paywall, login or DRM is bypassed, and no proxy/restream is used.
+  <b>Takedown:</b> if you are a rights holder and want a stream removed, please raise it with the source project / stream host
+  so it is removed at the source for everyone, and also tell us via a
+  <a href="https://github.com/bhatijidev/free-live-tv/issues" target="_blank" rel="noopener">GitHub issue</a> — we will remove it from our list.
+  The 18+ section stays hidden and locked by default and opens only after age confirmation.<br>
   Made with ❤️ from India · <span id="yr"></span>
 </footer>
 
 <script>
 const $=id=>document.getElementById(id);
 let video=$('video'),grid=$('grid'),chipsEl=$('chips'),countEl=$('count'),statusEl=$('status');
-let all=[],view=[],cat='All',favOnly=false,shown=0,current=null,hls=null;
-const PAGE=96;
+let all=[],baseAll=[],view=[],cat='All',favOnly=false,shown=0,current=null,hls=null;
+let currentSource='',langCode='all',langAvail=[];
+const PAGE=72;
+const sourceCache=new Map(),langCache=new Map();
 let hdOnly=false;
 let adultMode=false;
 function safeParse(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v==null?fallback:v}catch(e){return fallback}}
@@ -472,26 +553,205 @@ function parseM3U(text){
     if(line.startsWith('#EXTINF')){
       const name=line.slice(line.lastIndexOf(',')+1).trim();
       const logo=(line.match(/tvg-logo="([^"]*)"/)||[])[1]||'';
+      const id=(line.match(/tvg-id="([^"]*)"/)||[])[1]||'';
       const group=(line.match(/group-title="([^"]*)"/)||[])[1]||'General';
-      cur={name:cleanName(name),raw:name,logo,cat:group.split(';')[0].trim()||'General',q:quality(name)};
+      cur={name:cleanName(name),raw:name,logo,id,cat:group.split(';')[0].trim()||'General',q:quality(name)};
     }else if(cur&&line.trim()&&!line.startsWith('#')){
       cur.url=line.trim();
       // Browser can only play https streams on an https page; skip adult.
-      if(cur.url.startsWith('https://')&&(adultMode||!/adult|xxx/i.test(cur.cat)))out.push(cur);
+      if(cur.url.startsWith('https://')&&(adultMode||!/adult|xxx|18\+/i.test(cur.cat+' '+cur.name))){
+        cur.key=(cur.name+' '+cur.cat).toLowerCase();out.push(cur);
+      }
       cur=null;
     }
   }
-  // de-duplicate by name+url
   const seen=new Set();return out.filter(c=>{const k=c.name+'|'+c.url;if(seen.has(k))return false;seen.add(k);return true});
 }
 
-async function load(src){
-  countEl.textContent='Loading channels…';grid.innerHTML='';$('empty').style.display='none';
-  try{
+/* ---------- Aur muft legal sources: GitHub playlists / radio / open movies ---------- */
+const EXT_M3U={
+  'ext:freetv-in':'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_india.m3u8',
+  'ext:freetv-world':'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8',
+  'ext:vod-movies':'https://dearbulut.github.io/iptv/playlists/vod/movies.m3u'
+};
+const SOMAFM=[['Groove Salad','groovesalad','Chill'],['Sonic Universe','sonicuniverse','Jazz'],
+['Secret Agent','secretagent','Lounge'],['Fluid','fluid','Chill'],['Lush','lush','Chill'],
+['Drone Zone','dronezone','Ambient'],['DEF CON Radio','defcon','Electronic'],['Seven Inch Soul','seveninch','Soul'],
+['Folk Forward','folkfwd','Folk'],['Mission Control','missioncontrol','Ambient'],['Vaporwaves','vaporwaves','Electronic'],
+['Cliqhop IDM','cliqhop','Electronic'],['Metal Detector','metal','Metal'],['Poptron','poptron','Pop'],
+['Indie Pop Rocks','indiepop','Indie'],['Underground 80s','u80s','80s'],['Illinois Street Lounge','illstreet','Lounge'],
+['Covers','covers','Covers'],['SF Police Scanner','scanner','Scanner']];
+const OPEN_MOVIES=[
+ ['Big Buck Bunny (2008)','https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.720p.vp9.webm','Animation · CC BY · Blender'],
+ ['Sintel (2010)','https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.720p.vp9.webm','Fantasy · CC BY · Blender'],
+ ['Tears of Steel (2012)','https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.480p.vp9.webm','Sci-Fi · CC BY · Blender'],
+ ['Elephants Dream (2006)','https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a2/Elephants_Dream_%282006%29.webm/Elephants_Dream_%282006%29.webm.480p.vp9.webm','Animation · CC BY · Blender'],
+ ['Sita Sings the Blues (2008)','https://archive.org/download/Sita_Sings_the_Blues/SITA_SINGS_MOVIE_ONLY.mp4','Animation · CC0 · Archive'],
+ ['Nosferatu (1922)','https://archive.org/download/nosferatu_1922/nosferatu_1922.mp4','Silent Classic · Public Domain']
+];
+async function fetchSource(src){
+  if(sourceCache.has(src))return sourceCache.get(src);
+  let out=[];
+  if(EXT_M3U[src]){
+    const r=await fetch(EXT_M3U[src]);if(!r.ok)throw new Error(r.status);
+    out=parseM3U(await r.text());
+    if(src==='ext:vod-movies')out.forEach(c=>{if(!c.cat||c.cat==='General')c.cat='Free Films'});
+  }else if(src.startsWith('ext:radio-')){
+    const q=src==='ext:radio-in'?'country=India':src==='ext:radio-hindi'?'language=hindi':'order=clickcount';
+    const url='https://de1.api.radio-browser.info/json/stations/search?'+q+
+      '&hidebroken=true&order=clickcount&reverse=true&limit=400';
+    const r=await fetch(url);if(!r.ok)throw new Error(r.status);
+    const j=await r.json();
+    out=j.filter(s=>s.url_resolved&&s.url_resolved.startsWith('https://')&&!/adult|xxx|18\+/i.test((s.name||'')+' '+(s.tags||''))).map(s=>{
+      const tag=(s.tags||'').split(',')[0].trim();
+      const c={name:cleanName(s.name||'Radio'),logo:s.favicon||'',id:s.stationuuid||'',
+        cat:'📻 Radio'+(tag?' · '+tag:''),q:'',url:s.url_resolved,
+        lang:(s.language||'').toLowerCase(),meta:(s.bitrate?s.bitrate+' kbps':'')};
+      c.key=(c.name+' '+c.cat+' '+c.lang).toLowerCase();return c;
+    });
+  }else if(src==='ext:somafm'){
+    out=SOMAFM.map(([name,slug,genre])=>{const c={name:'SomaFM — '+name,logo:'',id:slug,
+      cat:'🎵 Radio · '+genre,q:'',url:'https://ice1.somafm.com/'+slug+'-128-mp3',lang:'english'};
+      c.key=(c.name+' '+c.cat).toLowerCase();return c;});
+  }else if(src==='ext:openmovies'){
+    out=OPEN_MOVIES.map(([name,url,cat])=>{const c={name,logo:'',id:'',cat:'🎬 '+cat,q:'720p',url,lang:'english'};
+      c.key=(c.name+' '+c.cat).toLowerCase();return c;});
+  }else{
     const r=await fetch('https://iptv-org.github.io/iptv/'+src+'.m3u');
     if(!r.ok)throw new Error(r.status);
-    all=parseM3U(await r.text());
-    buildChips();apply();
+    out=parseM3U(await r.text());
+  }
+  sourceCache.set(src,out);
+  return out;
+}
+
+/* ---------- Language filter: country ke hisaab se, jo available wahi ---------- */
+const LANG_NAMES={hin:'Hindi',eng:'English',urd:'Urdu',ben:'Bengali',pan:'Punjabi',tam:'Tamil',tel:'Telugu',
+mar:'Marathi',guj:'Gujarati',mal:'Malayalam',kan:'Kannada',asm:'Assamese',ori:'Odia',pus:'Pashto',snd:'Sindhi',
+nep:'Nepali',sin:'Sinhala',ara:'Arabic',spa:'Spanish',fra:'French',deu:'German',por:'Portuguese',rus:'Russian',
+zho:'Chinese',jpn:'Japanese',kor:'Korean',tur:'Turkish',ita:'Italian',fas:'Persian',cat:'Catalan',nld:'Dutch'};
+const COUNTRY_LANGS={
+ 'countries/in':['hin','eng','pan','ben','tam','tel','mar','guj','mal','kan','urd','asm','ori'],
+ 'ext:freetv-in':['hin','eng','pan','ben','tam','tel','mar','guj','mal','kan','urd'],
+ 'countries/pk':['urd','eng','pan','pus','snd'],'countries/bd':['ben','eng'],
+ 'countries/np':['nep','hin','eng'],'countries/lk':['sin','tam','eng'],
+ 'countries/ae':['ara','eng','hin','urd','mal'],'countries/sa':['ara','eng','urd'],
+ 'countries/uk':['eng','hin','pan','urd','ben'],'countries/us':['eng','spa','hin','zho'],
+ 'countries/ca':['eng','fra','hin','pan'],'countries/au':['eng','hin','zho','ara'],
+ 'countries/de':['deu','eng','tur'],'countries/fr':['fra','eng','ara'],
+ 'countries/es':['spa','cat','eng'],'countries/it':['ita','eng'],
+ 'countries/jp':['jpn','eng'],'countries/kr':['kor','eng'],'countries/cn':['zho','eng'],
+ 'countries/ru':['rus','eng'],'countries/br':['por','eng','spa'],'countries/mx':['spa','eng'],
+ 'countries/tr':['tur','eng','ara'],
+ 'index':['hin','eng','urd','ara','spa','fra','deu','por','rus','tur','zho'],
+ 'ext:freetv-world':['hin','eng','urd','ara','spa','fra','deu','por','rus','tur']
+};
+async function languageSet(code){
+  if(langCache.has(code))return langCache.get(code);
+  const p=(async()=>{
+    const r=await fetch('https://iptv-org.github.io/iptv/languages/'+code+'.m3u');
+    if(!r.ok)throw new Error(r.status);
+    const list=parseM3U(await r.text());
+    return {urls:new Set(list.map(c=>c.url)),ids:new Set(list.map(c=>c.id).filter(Boolean))};
+  })();
+  langCache.set(code,p);
+  try{return await p}catch(e){langCache.delete(code);throw e}
+}
+function setLangOptions(html,disabled){const s=$('langSel');s.innerHTML=html;s.disabled=!!disabled}
+async function updateLanguageOptions(src){
+  langAvail=[];langCode='all';
+  // Radio / SomaFM / Open Movies: bhasha data list me hi hai
+  if(baseAll.some(c=>c.lang)){
+    const counts={};
+    baseAll.forEach(c=>{const l=(c.lang||'').split(',')[0].trim();if(l)counts[l]=(counts[l]||0)+1});
+    langAvail=Object.entries(counts).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1])
+      .map(([label,count])=>({code:'lang:'+label,label:label[0].toUpperCase()+label.slice(1),count}));
+    setLangOptions('<option value="all">🌐 Language: All ('+baseAll.length+')</option>'+
+      langAvail.map(l=>'<option value="'+l.code+'">🌐 '+l.label+' ('+l.count+')</option>').join(''),!langAvail.length);
+    return;
+  }
+  const cand=COUNTRY_LANGS[src];
+  if(!cand){setLangOptions('<option value="all">🌐 Language: All</option>',true);return}
+  setLangOptions('<option value="all">🌐 Language check ho raha hai…</option>',true);
+  const baseUrls=new Set(baseAll.map(c=>c.url)),baseIds=new Set(baseAll.map(c=>c.id).filter(Boolean));
+  const results=await Promise.all(cand.map(async code=>{
+    try{
+      const set=await languageSet(code);
+      let count=0;const keep=new Set();
+      baseAll.forEach(c=>{if(set.urls.has(c.url)||(c.id&&set.ids.has(c.id))){count++;keep.add(c.url)}});
+      return {code,label:LANG_NAMES[code]||code,count,keep};
+    }catch(e){return {code,label:LANG_NAMES[code]||code,count:0,keep:new Set()}}
+  }));
+  if(src!==currentSource)return; // user ne source badal diya
+  langAvail=results.filter(l=>l.count>0).sort((a,b)=>b.count-a.count);
+  setLangOptions('<option value="all">🌐 Language: All ('+baseAll.length+')</option>'+
+    langAvail.map(l=>'<option value="'+l.code+'">🌐 '+l.label+' ('+l.count+')</option>').join(''),!langAvail.length);
+}
+function applyLanguage(code){
+  langCode=code;cat='All';
+  if(code==='all')all=baseAll;
+  else if(code.startsWith('lang:')){
+    const l=code.slice(5);
+    all=baseAll.filter(c=>(c.lang||'').split(',')[0].trim()===l);
+  }else{
+    const found=langAvail.find(l=>l.code===code);
+    all=found?baseAll.filter(c=>found.keep.has(c.url)):baseAll;
+  }
+  buildChips();apply();buildSuggestions();
+  const found=langAvail.find(l=>l.code===code);
+  if(found)setStatus('🌐 <b>'+found.label+'</b> ke '+all.length+' channel mile is list me.');
+}
+
+/* ---------- ⭐ Best suggestions ---------- */
+function buildSuggestions(){
+  const row=$('suggRow'),sec=$('sugg');
+  if(!baseAll.length||favOnly||$('q').value.trim()){sec.classList.remove('show');return}
+  const favCats={};baseAll.forEach(c=>{if(favs.has(c.url))favCats[c.cat]=(favCats[c.cat]||0)+1});
+  const history=new Set(safeParse('fltv_history',[]));
+  const scored=all.filter(c=>adultMode||!/adult|xxx|18\+/i.test(c.cat+' '+c.name)).map(c=>{
+    let s=0;
+    if(deadUrls.has(c.url))s-=100;
+    if(workingUrls.has(c.url))s+=30;
+    if(favs.has(c.url))s+=50;
+    if(history.has(c.url))s+=18;
+    if(favCats[c.cat])s+=Math.min(20,favCats[c.cat]*6);
+    if(/news/i.test(c.cat))s+=8;
+    if(/720|1080|4K/.test(c.q))s+=6;
+    if(current&&c.url===current.url)s-=60;
+    return {c,s};
+  }).sort((a,b)=>b.s-a.s);
+  const seen=new Set(),picks=[];
+  for(const {c,s} of scored){
+    const k=c.name.toLowerCase();
+    if(seen.has(k)||s<=-50)continue;
+    seen.add(k);picks.push(c);
+    if(picks.length>=12)break;
+  }
+  if(picks.length<3){sec.classList.remove('show');return}
+  sec.classList.add('show');row.innerHTML='';
+  const frag=document.createDocumentFragment();
+  picks.forEach(c=>{
+    const d=document.createElement('div');d.className='card'+(current&&current.url===c.url?' playing':'');
+    d.innerHTML=(workingUrls.has(c.url)?'<span class="q" style="background:#0a7d33">✓ Working</span>':c.q?'<span class="q">'+c.q+'</span>':'')+
+      (favs.has(c.url)?'<span class="star">★</span>':'')+
+      '<div class="thumb">'+(c.logo?'<img loading="lazy" decoding="async" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph>📺</span>\'">':'<span class="ph">'+(/radio/i.test(c.cat)?'📻':/🎬|movie|film/i.test(c.cat)?'🎬':'📺')+'</span>')+'</div><h3></h3><p>'+c.cat+'</p>';
+    d.querySelector('h3').textContent=c.name;
+    d.onclick=()=>{autoSkipCount=0;play(c,true)};
+    frag.appendChild(d);
+  });
+  row.appendChild(frag);
+}
+
+async function load(src){
+  currentSource=src;langCode='all';
+  countEl.textContent='Loading channels…';grid.innerHTML='';$('empty').style.display='none';
+  setLangOptions('<option value="all">🌐 Language: All</option>',true);
+  try{
+    baseAll=await fetchSource(src);
+    if(src!==currentSource)return;
+    all=baseAll;
+    buildChips();apply();buildSuggestions();
+    updateLanguageOptions(src);
   }catch(e){
     countEl.textContent='';
     if(!current){$('nowName').textContent='Pick a channel below 👇';$('nowMeta').textContent='Internet check karke page refresh karo';}
@@ -509,13 +769,13 @@ function buildChips(){
 
 function apply(){
   const q=$('q').value.trim().toLowerCase();
-  view=all.filter(c=>(cat==='All'||c.cat===cat)&&(!favOnly||favs.has(c.url))&&(!hdOnly||/720|1080|4K/.test(c.q))&&(!q||c.name.toLowerCase().includes(q)||c.cat.toLowerCase().includes(q)));
+  view=all.filter(c=>(cat==='All'||c.cat===cat)&&(!favOnly||favs.has(c.url))&&(!hdOnly||/720|1080|4K/.test(c.q))&&(!q||(c.key||(c.name+' '+c.cat).toLowerCase()).includes(q)));
   const sortMode=$('sortSel').value;
   if(sortMode==='az')view.sort((a,b)=>healthRank(a)-healthRank(b)||a.name.localeCompare(b.name));
   else if(sortMode==='hd')view.sort((a,b)=>healthRank(a)-healthRank(b)||(parseInt(b.q)||0)-(parseInt(a.q)||0));
   else view.sort((a,b)=>healthRank(a)-healthRank(b));
   shown=0;grid.innerHTML='';
-  countEl.textContent=view.length+' channels'+(favOnly?' in favorites':'')+(cat!=='All'?' · '+cat:'');
+  countEl.textContent=view.length+' channels'+(favOnly?' in favorites':'')+(cat!=='All'?' · '+cat:'')+(langCode!=='all'?' · 🌐 '+((langAvail.find(l=>l.code===langCode)||{}).label||langCode):'');
   if(!view.length)showEmpty(favOnly?'No favorites yet. Tap ★ on any channel to save it here.':'No channel found. Try another search.');
   else $('empty').style.display='none';
   renderMore();
@@ -528,7 +788,7 @@ function renderMore(){
   slice.forEach(c=>{
     const d=document.createElement('div');d.className='card'+(current&&current.url===c.url?' playing':'');
     d.innerHTML=(workingUrls.has(c.url)?'<span class="q" style="background:#0a7d33">✓ Working</span>':deadUrls.has(c.url)?'<span class="q" style="background:#7a1f1f">✕ Offline</span>':c.q?'<span class="q">'+c.q+'</span>':'')+(favs.has(c.url)?'<span class="star">★</span>':'')+
-      '<div class="thumb">'+(c.logo?'<img loading="lazy" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph>📺</span>\'">':'<span class="ph">📺</span>')+'</div>'+
+      '<div class="thumb">'+(c.logo?'<img loading="lazy" decoding="async" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph>📺</span>\'">':'<span class="ph">'+(/radio/i.test(c.cat)?'📻':/🎬|movie|film/i.test(c.cat)?'🎬':'📺')+'</span>')+'</div>'+
       '<h3></h3><p>'+c.cat+'</p>';
     d.querySelector('h3').textContent=c.name;
     d.onclick=()=>{autoSkipCount=0;play(c,true)};
@@ -541,20 +801,16 @@ $('moreBtn').onclick=renderMore;
 
 function setStatus(html){statusEl.innerHTML=html||'';statusEl.classList.toggle('show',!!html)}
 
-function proxyUrls(u){
-  return ['https://corsproxy.io/?url='+encodeURIComponent(u),
-          'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
-}
+/* Legal safe: koi proxy/restream nahi — stream seedha broadcaster ke server se chalega. */
 function buildAttempts(c){
   const alts=all.filter(x=>x.name.toLowerCase()===c.name.toLowerCase()&&x.url!==c.url).map(x=>x.url);
-  const direct=[c.url,...alts];
-  const proxied=[];
-  direct.forEach(u=>proxyUrls(u).forEach(pu=>proxied.push(pu)));
-  return [...direct,...proxied];
+  return [c.url,...alts]; // sirf direct public stream, koi proxy/restream nahi
 }
 let autoStart=false;
 function play(c,scroll,auto){
   current=c;autoStart=!!auto;
+  try{const hist=safeParse('fltv_history',[]).filter(u=>u!==c.url);hist.unshift(c.url);
+    localStorage.setItem('fltv_history',JSON.stringify(hist.slice(0,30)))}catch(e){}
   attemptUrls=buildAttempts(c);attemptIdx=0;recoverTried=false;
   startAttempt(scroll);
 }
@@ -562,14 +818,28 @@ function startAttempt(scroll){
   const c=current;if(!c)return;
   const url=attemptUrls[attemptIdx];
   $('nowName').textContent=c.name;
-  $('nowMeta').textContent=c.cat+(c.q?' · '+c.q:'')+' · Live';
+  $('nowMeta').textContent=c.cat+(c.q?' · '+c.q:'')+(c.meta?' · '+c.meta:'')+(/radio/i.test(c.cat)?' · 📻 Live Radio':/🎬/.test(c.cat)?' · 🎬 Movie':' · Live');
   const lg=$('nowLogo');if(c.logo){lg.src=c.logo;lg.style.display='block';lg.onerror=()=>lg.style.display='none'}else lg.style.display='none';
   $('nowFav').classList.toggle('on',favs.has(c.url));
   document.title='▶ '+c.name+' — Free Live TV';if(window.syncOv)syncOv();showOverlay&&showOverlay();
   setStatus('Connecting to stream…');showSpin(true,'Connecting…');$('bigPlay').classList.remove('show');
   if(hls){hls.destroy();hls=null}
   video.removeAttribute('src');video.load();
-  if(window.Hls&&Hls.isSupported()){
+  const isHls=/\.m3u8(\?|$)/i.test(url)||/manifest/i.test(url);
+  if(!isHls){
+    // Radio (mp3/aac) ya movie file (mp4/webm): seedha native player, ultra fast
+    video.src=url;
+    video.onplaying=()=>{showSpin(false);markWorking(c.url);autoSkipCount=0;
+      setStatus(attemptIdx>0?'Playing via alternate source ✓':(autoStart?autoStartMsg:''));buildSuggestions()};
+    video.onerror=()=>nextAttempt();
+    video.onended=()=>{setStatus('🎬 Khatam ho gaya — agla suggestion chala raha hoon…');
+      const idx=view.findIndex(x=>x.url===c.url);const nxt=view[(idx+1)%view.length];
+      if(nxt&&nxt.url!==c.url)setTimeout(()=>play(nxt,false),800)};
+    video.play().catch(()=>{
+      video.muted=true;
+      video.play().then(()=>setStatus('🔇 Chal raha hai, browser ne awaaz roki hai — <b>awaaz ke liye video par tap karo</b>.')).catch(()=>nextAttempt());
+    });
+  }else if(window.Hls&&Hls.isSupported()){
     hls=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:60,maxMaxBufferLength:120,backBufferLength:30,maxBufferSize:60*1000*1000,startLevel:-1,abrEwmaDefaultEstimate:1500000,capLevelToPlayerSize:true,fragLoadingMaxRetry:6,manifestLoadingMaxRetry:4,levelLoadingMaxRetry:6});
     hls.loadSource(url);hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED,()=>{setStatus(attemptIdx>0?'Playing via alternate source ✓':(autoStart?autoStartMsg:''));markWorking(c.url);autoSkipCount=0;fillQuality();
@@ -601,8 +871,7 @@ function startAttempt(scroll){
 function nextAttempt(){
   if(attemptIdx<attemptUrls.length-1){
     attemptIdx++;recoverTried=false;
-    const viaProxy=attemptUrls[attemptIdx].includes('corsproxy')||attemptUrls[attemptIdx].includes('allorigins');
-    setStatus('That source did not play — trying '+(viaProxy?'backup route':'alternate source')+' '+(attemptIdx+1)+'/'+attemptUrls.length+'…');
+    setStatus('That source did not play — trying alternate public source '+(attemptIdx+1)+'/'+attemptUrls.length+'…');
     showSpin(true,'Trying another source…');
     startAttempt(false);
     return;
@@ -630,9 +899,10 @@ $('nowFav').onclick=()=>{
   favs.has(current.url)?favs.delete(current.url):favs.add(current.url);
   saveFavs();$('nowFav').classList.toggle('on',favs.has(current.url));apply();
 };
-$('favToggle').onclick=()=>{favOnly=!favOnly;settings.favOnly=favOnly;saveSettings();$('favToggle').classList.toggle('on',favOnly);apply()};
-let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(apply,180)};
+$('favToggle').onclick=()=>{favOnly=!favOnly;settings.favOnly=favOnly;saveSettings();$('favToggle').classList.toggle('on',favOnly);apply();buildSuggestions()};
+let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{apply();buildSuggestions()},140)};
 $('src').onchange=e=>{adultMode=false;$('adultBar').classList.remove('show');cat='All';settings.source=e.target.value;settings.cat='All';saveSettings();load(e.target.value)};
+$('langSel').onchange=e=>applyLanguage(e.target.value);
 $('pipBtn').onclick=async()=>{try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else await video.requestPictureInPicture()}catch(e){setStatus('Mini player is not supported in this browser.')}};
 
 
@@ -911,7 +1181,7 @@ function updateStats(){
     '<br>Buffer: '+buf.toFixed(1)+'s'+(q?'<br>Dropped frames: '+q.droppedVideoFrames:'');
 }
 $('statsBtn').onclick=()=>{statsOn=!statsOn;settings.statsOn=statsOn;saveSettings();$('stats').classList.toggle('show',statsOn);$('statsBtn').classList.toggle('on',statsOn);updateStats()};
-setInterval(updateStats,1000);
+setInterval(()=>{if(statsOn)updateStats()},1000);
 
 /* Sort / HD filter / keyboard */
 $('sortSel').onchange=()=>{settings.sort=$('sortSel').value;saveSettings();apply()};
@@ -1054,7 +1324,7 @@ $('ovAspect').onclick=e=>{e.stopPropagation();buildAPop();$('qPop').classList.re
 $('ovPip').onclick=()=>$('pipBtn').click();
 $('ovFull').onclick=()=>$('fsBtn').click();
 document.addEventListener('click',e=>{if(!$('qPop').contains(e.target)&&e.target.id!=='ovQuality')$('qPop').classList.remove('show');if(!$('aPop').contains(e.target)&&e.target.id!=='ovAspect')$('aPop').classList.remove('show');if(!$('trPop').contains(e.target)&&!$('ovTranslate').contains(e.target))$('trPop').classList.remove('show')});
-setInterval(syncOv,1000);syncOv();showOverlay(true);
+setInterval(()=>{if($('overlay').classList.contains('show')||video.paused)syncOv()},1000);syncOv();showOverlay(true);
 document.addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
   if(e.code==='Space'){e.preventDefault();$('ovPlay').click()}
@@ -1364,7 +1634,7 @@ function detectLocationSource(){
   const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||'');
   const TZ_SRC={'Asia/Kolkata':'countries/in','Asia/Calcutta':'countries/in','Asia/Karachi':'countries/pk',
     'Asia/Dhaka':'countries/bd','Asia/Kathmandu':'countries/np','Asia/Colombo':'countries/lk',
-    'Asia/Dubai':'countries/ae','Europe/London':'countries/gb','Asia/Tokyo':'countries/jp',
+    'Asia/Dubai':'countries/ae','Europe/London':'countries/uk','Asia/Tokyo':'countries/jp',
     'Asia/Seoul':'countries/kr','Asia/Shanghai':'countries/cn','Europe/Moscow':'countries/ru',
     'Europe/Berlin':'countries/de','Europe/Paris':'countries/fr','Europe/Madrid':'countries/es',
     'Europe/Rome':'countries/it','Europe/Istanbul':'countries/tr','Asia/Riyadh':'countries/sa',
@@ -1375,7 +1645,7 @@ function detectLocationSource(){
   if(tz.startsWith('America/'))return{src:'countries/us',tz};
   const region=((navigator.language||'').split('-')[1]||'').toUpperCase();
   const REG_SRC={IN:'countries/in',PK:'countries/pk',BD:'countries/bd',NP:'countries/np',LK:'countries/lk',
-    AE:'countries/ae',GB:'countries/gb',US:'countries/us',CA:'countries/ca',AU:'countries/au',DE:'countries/de',
+    AE:'countries/ae',GB:'countries/uk',US:'countries/us',CA:'countries/ca',AU:'countries/au',DE:'countries/de',
     FR:'countries/fr',ES:'countries/es',IT:'countries/it',JP:'countries/jp',KR:'countries/kr',CN:'countries/cn',
     RU:'countries/ru',BR:'countries/br',MX:'countries/mx',TR:'countries/tr',SA:'countries/sa'};
   if(REG_SRC[region])return{src:REG_SRC[region],tz};
@@ -1383,7 +1653,7 @@ function detectLocationSource(){
 }
 function pickRandomNews(){
   if(!all.length)return null;
-  let pool=all.filter(c=>/news/i.test(c.cat));
+  let pool=all.filter(c=>/news/i.test(c.cat)&&/\.m3u8/i.test(c.url));
   if(!pool.length)pool=all.slice();
   const working=pool.filter(c=>workingUrls.has(c.url));
   if(working.length)pool=working;
