@@ -538,7 +538,7 @@ public class MainActivity extends Activity {
             int curV = audioMgr.getStreamVolume(AudioManager.STREAM_MUSIC);
             volumePercent = maxV > 0 ? Math.round(curV * 100f / maxV) : 100;
         }
-        if (volumePercent < 0) volumePercent = 100;
+        if (volumePercent <= 0) volumePercent = 100; // sound off saved tha to bhi start par awaaz on
         // YouTube-style overlay controller on the video
         LinearLayout ovTop = new LinearLayout(this);
         ovTop.setOrientation(LinearLayout.HORIZONTAL);
@@ -656,7 +656,11 @@ public class MainActivity extends Activity {
                             // Center tap = play/pause (ignore a fast second tap)
                             if (now - lastCenterTap > 400) {
                                 lastCenterTap = now;
-                                if (mp == null && current != null) play(current);
+                                if (volumePercent <= 0) {
+                                    setVolumePercent(100);
+                                    showGestureInd(false, volumePercent);
+                                    Toast.makeText(MainActivity.this, "Sound is on", Toast.LENGTH_SHORT).show();
+                                } else if (mp == null && current != null) play(current);
                                 else togglePlay();
                                 if (seekInd != null) {
                                     seekInd.setText("");

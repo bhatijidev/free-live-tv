@@ -332,6 +332,10 @@ header{position:relative;z-index:200;overflow:visible}
  .overlay .row{gap:0}
  .obtn{width:32px}
 }
+
+/* Tap for sound pill */
+.unmute{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);z-index:40;display:none;align-items:center;gap:8px;background:var(--red);color:#fff;border:0;border-radius:999px;padding:12px 20px;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 12px 34px rgba(0,0,0,.55)}
+.unmute.show{display:inline-flex}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -453,9 +457,9 @@ header{position:relative;z-index:200;overflow:visible}
         <option value="all"> Language: All</option>
       </select>
       <button class="btn" id="favToggle"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> Favorites</button>
-      <a class="btn" href="https://bhatijidev.github.io/free-live-radio/?v=20261226e" style="background:#be123c;border-color:#be123c;color:#fff" title="Listen to Live Radio"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg> Live Radio</a>
+      <a class="btn" href="https://bhatijidev.github.io/free-live-radio/?v=20261226f" style="background:#be123c;border-color:#be123c;color:#fff" title="Listen to Live Radio"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg> Live Radio</a>
       <button class="btn" id="settingsBtn" title="All settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings</button>
-      <a class="btn dl" href="FreeLiveTV.apk?v=20261226e" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
+      <a class="btn dl" href="FreeLiveTV.apk?v=20261226f" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
     </div>
   </div>
 </header>
@@ -472,6 +476,7 @@ header{position:relative;z-index:200;overflow:visible}
       <div class="seek-ind left" id="seekLeft"><div><svg class="ic lg" aria-hidden="true"><use href="#i-rewind"></use></svg><span id="seekLeftTxt">-10s</span><small>back</small></div></div>
       <div class="seek-ind right" id="seekRight"><div><svg class="ic lg" aria-hidden="true"><use href="#i-forward"></use></svg><span id="seekRightTxt">+10s</span><small>forward</small></div></div>
       <div class="caption-box" id="captionBox"></div>
+      <button class="unmute" id="unmuteBtn"><svg class="ic" aria-hidden="true"><use href="#i-vol"></use></svg> Tap for sound</button>
       <div class="center-flash" id="centerFlash" aria-hidden="true"><span id="centerFlashIcon"></span></div>
       <div class="overlay" id="overlay">
         <div class="topbar"><span class="livepill"><svg class="ic" aria-hidden="true"><use href="#i-dot"></use></svg> LIVE</span><h2 id="ovTitle">Free Live TV</h2></div>
@@ -684,7 +689,7 @@ header{position:relative;z-index:200;overflow:visible}
   so it is removed at the source for everyone, and also tell us via a
   <a href="https://github.com/bhatijidev/free-live-tv/issues" target="_blank" rel="noopener">GitHub issue</a> — we will remove it from our list.
   The 18+ section stays hidden and locked by default and opens only after age confirmation.<br>
-   <a href="FreeLiveTV.apk?v=20261226e" download><b>Download the Android App</b></a> (only 69 KB — more channels play in the app than on the website).<br>
+   <a href="FreeLiveTV.apk?v=20261226f" download><b>Download the Android App</b></a> (only 69 KB — more channels play in the app than on the website).<br>
   Made in India · <span id="yr"></span>
 </footer>
 
@@ -986,8 +991,24 @@ function buildAttempts(c){
   return [c.url,...alts]; // direct public stream only, no proxy/restream
 }
 let autoStart=false;
+let soundBlocked=false;
+
+function showUnmute(on){const b=$('unmuteBtn');if(b)b.classList.toggle('show',!!on)}
+function unmuteNow(){
+  soundBlocked=false;autoStart=false;
+  if(!settings.masterVol||settings.masterVol<=0)settings.masterVol=100;
+  settings.muted=false;
+  video.muted=false;
+  video.volume=Math.min(1,settings.masterVol/100);
+  try{if(typeof actx!=='undefined'&&actx&&actx.state==='suspended')actx.resume();}catch(e){}
+  try{applyAudio();}catch(e){}
+  if(video.paused)video.play().catch(()=>{});
+  showUnmute(false);saveSettings();syncOv();showOverlay();
+  setStatus('Sound is on.');
+}
 function play(c,scroll,auto){
   current=c;autoStart=!!auto;
+  if(!auto){soundBlocked=false;settings.muted=false;if(!settings.masterVol)settings.masterVol=100;video.muted=false;video.volume=Math.min(1,settings.masterVol/100);showUnmute(false);}
   try{const hist=safeParse('fltv_history',[]).filter(u=>u!==c.url);hist.unshift(c.url);
     localStorage.setItem('fltv_history',JSON.stringify(hist.slice(0,30)))}catch(e){}
   attemptUrls=buildAttempts(c);attemptIdx=0;recoverTried=false;
@@ -1015,7 +1036,7 @@ function startAttempt(scroll){
       const idx=view.findIndex(x=>x.url===c.url);const nxt=view[(idx+1)%view.length];
       if(nxt&&nxt.url!==c.url)setTimeout(()=>play(nxt,false),800)};
     video.play().catch(()=>{
-      video.muted=true;
+      video.muted=true;soundBlocked=true;showUnmute(true);syncOv();
       video.play().then(()=>setStatus(' Playing, but the browser blocked sound — <b>tap the video for sound</b>.')).catch(()=>nextAttempt());
     });
   }else if(window.Hls&&Hls.isSupported()){
@@ -1024,7 +1045,7 @@ function startAttempt(scroll){
     hls.on(Hls.Events.MANIFEST_PARSED,()=>{setStatus(attemptIdx>0?'Playing via alternate source':(autoStart?autoStartMsg:''));markWorking(c.url);autoSkipCount=0;fillQuality();
       video.play().catch(()=>{
         // Browser blocks autoplay with sound — play muted, sound on tap
-        video.muted=true;
+        video.muted=true;soundBlocked=true;showUnmute(true);syncOv();
         video.play().then(()=>setStatus(' Channel is playing, but the browser blocked sound — <b>tap the video for sound</b>.')).catch(()=>{});
       })});
     hls.on(Hls.Events.LEVEL_SWITCHED,()=>{updateStats();updateQBadge()});
@@ -1490,7 +1511,8 @@ function bindVideoEvents(){
   video.addEventListener('resize',()=>{updateQBadge();layoutVideo()});
 }
 bindVideoEvents();
-$('bigPlay').onclick=()=>{video.play().catch(()=>{});$('bigPlay').classList.remove('show')};
+$('bigPlay').onclick=()=>{unmuteNow();$('bigPlay').classList.remove('show')};
+$('unmuteBtn').onclick=e=>{e.stopPropagation();unmuteNow()};
 setInterval(()=>{
   let buf=0;try{if(video.buffered.length)buf=video.buffered.end(video.buffered.length-1)-video.currentTime}catch(e){}
   $('bufFill').style.width=Math.min(100,Math.max(0,buf/30*100))+'%';
@@ -1575,6 +1597,7 @@ function buildQPop(){
 const stageEl=$('stage');
 stageEl.addEventListener('mousemove',()=>showOverlay());
 stageEl.addEventListener('touchstart',()=>showOverlay(),{passive:true});
+stageEl.addEventListener('pointerdown',e=>{if((soundBlocked||video.muted)&&!e.target.closest('button,input,select,.qpop'))unmuteNow()},{passive:true});
 let centerTapTimer=null,centerFlashTimer=null;
 function flashCenter(paused){
   $('centerFlashIcon').innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-'+(paused?'pause':'play')+'"></use></svg>';
@@ -1589,7 +1612,7 @@ function centerTogglePlay(){
   showOverlay();setTimeout(syncOv,60);
 }
 video.addEventListener('click',e=>{
-  if(video.muted&&!settings.muted&&autoStart){video.muted=false;autoStart=false;setStatus(' Sound is on.');syncOv();showOverlay();return;}
+  if(video.muted||soundBlocked||!settings.masterVol){unmuteNow();return;}
   const r=stageEl.getBoundingClientRect();
   const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
   if(x>0.35&&x<0.65&&y>0.2&&y<0.8){
@@ -1603,10 +1626,10 @@ video.addEventListener('dblclick',e=>{const r=stageEl.getBoundingClientRect();co
   if(x<0.35)doSeek(-1);else if(x>0.65)doSeek(1);
   else{clearTimeout(centerTapTimer);toggleFullscreen();}});
 $('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')showOverlay()});
-$('ovPlay').onclick=()=>{video.paused?video.play().catch(()=>{}):video.pause();showOverlay(true);setTimeout(syncOv,60)};
+$('ovPlay').onclick=()=>{if(video.muted||soundBlocked){unmuteNow();return}video.paused?video.play().catch(()=>{}):video.pause();showOverlay(true);setTimeout(syncOv,60)};
 $('ovPrev').onclick=()=>{stepChannel(-1);showOverlay()};
 $('ovNext').onclick=()=>{stepChannel(1);showOverlay()};
-$('ovMute').onclick=()=>{video.muted=!video.muted;settings.muted=video.muted;saveSettings();syncOv();showOverlay()};
+$('ovMute').onclick=()=>{if(video.muted||soundBlocked){unmuteNow();return}video.muted=true;settings.muted=true;saveSettings();syncOv();showOverlay()};
 $('ovVol').oninput=e=>{setMasterVolume(+e.target.value);showOverlay(true)};
 $('ovQuality').onclick=e=>{e.stopPropagation();buildQPop();$('aPop').classList.remove('show');$('trPop').classList.remove('show');$('qPop').classList.toggle('show');showOverlay(true)};
 $('ovCC').onclick=e=>{e.stopPropagation();setTranslatorOn(!settings.trOn);
@@ -1655,7 +1678,7 @@ function setMasterVolume(pct){
   pct=Math.max(0,Math.min(200,Math.round(pct)));
   settings.masterVol=pct;
   video.volume=Math.min(1,pct/100);
-  video.muted=pct===0;settings.muted=video.muted;
+  video.muted=pct===0;settings.muted=video.muted;if(pct>0){soundBlocked=false;showUnmute(false)}
   settings.gain=Math.max(100,pct); // 100-200% via audio enhancer boost
   setSliders();applyAudio();saveSettings();syncOv();
 }
@@ -1926,7 +1949,7 @@ $('sortSel').value=settings.sort;if($('suggSel'))$('suggSel').value=settings.sug
 $('hdToggle').classList.toggle('on',hdOnly);
 $('favToggle').classList.toggle('on',favOnly);
 if([...$('src').options].some(o=>o.value===settings.source))$('src').value=settings.source;
-if(settings.muted)video.muted=true;
+settings.muted=false;if(!settings.masterVol)settings.masterVol=100;video.muted=false;video.volume=Math.min(1,settings.masterVol/100);
 $('stats').classList.toggle('show',statsOn);
 $('statsBtn').classList.toggle('on',statsOn);
 applySleep(settings.sleepMin||0);
