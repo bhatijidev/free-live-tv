@@ -213,7 +213,95 @@ footer b{color:var(--text)}
 #ovPip{display:none}.obtn .lbl-long{display:none}}
 
 @media(max-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}main{padding:10px}.logo{font-size:19px}.stage{max-height:none}}
-.ic.lg{width:30px;height:30px}.ic{width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}</style>
+.ic.lg{width:30px;height:30px}.ic{width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* ===== Mobile layout fix: nothing cut, nothing overlapping ===== */
+html,body{overflow-x:clip;max-width:100%}
+img,video{max-width:100%}
+@media(max-width:640px){
+ header{padding:10px 12px}
+ .hrow{gap:8px}
+ .logo{font-size:19px;gap:8px}
+ .logo .mark{width:34px;height:34px;border-radius:9px}
+ .live-dot{padding:3px 8px;font-size:11px}
+ /* Search full row; country + language side by side; buttons 2 per row */
+ .search{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
+ .qwrap{grid-column:1/-1;min-width:0}
+ .search input,.search select{width:100%;min-width:0;padding:11px 10px;font-size:14px;text-overflow:ellipsis}
+ #langSel{max-width:none}
+ .search .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+   width:100%;min-width:0;padding:11px 6px;font-size:13px;white-space:nowrap;overflow:hidden}
+ main{padding:10px}
+ .player-wrap{border-radius:14px}
+ /* Overlay controller: compact, never wider than the video */
+ .overlay .topbar{padding:10px 12px 26px}
+ .overlay .topbar h2{font-size:14px;min-width:0}
+ .qbadge{top:8px;right:8px;padding:4px 8px;font-size:10px;max-width:42%;
+   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .overlay .botbar{padding:26px 6px 6px}
+ .overlay .row{gap:0;min-width:0}
+ .obtn{width:34px;height:40px;flex:0 0 auto}
+ .obtn.small{padding:0 6px;font-size:12px}
+ .gesture-hint{white-space:normal;text-align:center;width:max-content;max-width:92%;
+   line-height:1.45;bottom:52px;padding:6px 10px}
+ .caption-box{bottom:58px;max-width:94%;padding:7px 10px}
+ .spinner p{margin-top:84px;max-width:90%;text-align:center}
+ /* Now-playing + controls wrap cleanly */
+ .now{gap:8px;padding:12px}
+ .now img{width:44px;height:44px}
+ .now h1{font-size:16px;overflow-wrap:anywhere}
+ .now p{overflow-wrap:anywhere}
+ .fav-btn{width:42px;height:42px;flex:0 0 auto}
+ #pipBtn{padding:9px 12px;font-size:13px}
+ .controls{gap:7px;padding:10px 12px}
+ .controls .note{flex:1 1 100%}
+ .qmenu{flex:1 1 auto}
+ .qbtn{padding:7px 11px;font-size:12px}
+ /* Channel grid: exactly 2 columns, cards never overflow */
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .card{padding:12px 8px 10px;min-width:0}
+ .card h3{font-size:13px;overflow-wrap:anywhere}
+ .sugg .card{flex:0 0 min(158px,42vw)}
+ .chips{padding:14px 2px 4px}
+ .chip{padding:8px 13px;font-size:13px}
+ /* Settings / translator popups fit the phone */
+ .sliders,.tr-grid{grid-template-columns:1fr}
+ .set-row select{max-width:100%}
+ .qpop{right:8px;bottom:56px;min-width:min(220px,calc(100% - 16px));max-width:calc(100% - 16px)}
+ .trpop{width:min(320px,calc(100% - 16px))}
+ .stats{max-width:calc(100% - 24px);overflow-wrap:anywhere}
+ footer{padding:20px 14px 36px}
+}
+@media(max-width:380px){
+ .logo{font-size:17px}
+ .search .btn{font-size:12px}
+ .obtn{width:31px}
+ .obtn.small{padding:0 4px;font-size:11px}
+}
+
+/* Compact mobile header */
+@media(max-width:640px){
+ header{position:static;padding:8px 10px}
+ .hrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;align-items:center}
+ .logo{order:1;grid-column:span 2;font-size:17px;gap:7px;min-width:0}
+ .logo .mark{width:30px;height:30px;border-radius:8px}
+ .live-dot{order:2;justify-self:start;padding:2px 7px;font-size:10px}
+ .search{display:contents}
+ .qwrap{order:4;grid-column:span 2;min-width:0}
+ #src{order:5}#langSel{order:6}
+ #favToggle{order:7}
+ .search a.btn:not(.dl){order:8}
+ #settingsBtn{order:3;font-size:0;padding:8px 4px}
+ .search a.btn.dl{order:9;grid-column:span 2}
+ .search input,.search select{padding:8px 8px;font-size:13px;height:38px}
+ .search .btn{padding:8px 4px;font-size:11px;height:38px;gap:4px}
+ .search .btn .ic{width:14px;height:14px}
+}
+
+.center-flash{position:absolute;inset:0;z-index:15;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .18s}
+.center-flash.show{opacity:1}
+.center-flash span{width:76px;height:76px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center}
+.center-flash .ic{width:34px;height:34px}
+</style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/></symbol>
@@ -257,9 +345,9 @@ footer b{color:var(--text)}
     <div class="logo"><div class="mark"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg></div>Free&nbsp;<span>Live TV</span></div>
     <div class="live-dot"><i></i>LIVE</div>
     <div class="search">
-      <div class="qwrap"><input id="q" type="search" placeholder="Search channels… e.g. Aaj Tak, DD, music" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qDrop" aria-autocomplete="list"><div id="qDrop" class="qdrop" role="listbox" aria-label="Channel suggestions"></div></div>
+      <div class="qwrap"><input id="q" type="search" placeholder="Search…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qDrop" aria-autocomplete="list"><div id="qDrop" class="qdrop" role="listbox" aria-label="Channel suggestions"></div></div>
       <select id="src" title="Channel list — choose a source">
-        <optgroup label=" TV — Country ke hisaab se">
+        <optgroup label="TV — by country">
         <option value="countries/in"> India</option>
         <option value="countries/pk">Pakistan</option>
         <option value="countries/bd">Bangladesh</option>
@@ -277,7 +365,7 @@ footer b{color:var(--text)}
         <option value="countries/tr">Turkey</option><option value="countries/sa">Saudi Arabia</option>
         <option value="countries/mm">Myanmar</option><option value="countries/af">Afghanistan</option><option value="countries/qa">Qatar</option><option value="countries/kw">Kuwait</option><option value="countries/om">Oman</option><option value="countries/sg">Singapore</option><option value="countries/my">Malaysia</option><option value="countries/id">Indonesia</option><option value="countries/th">Thailand</option><option value="countries/vn">Vietnam</option><option value="countries/ph">Philippines</option><option value="countries/nl">Netherlands</option><option value="countries/nz">New Zealand</option><option value="countries/ar">Argentina</option><option value="countries/za">South Africa</option><option value="countries/ng">Nigeria</option><option value="countries/ke">Kenya</option><option value="countries/eg">Egypt</option><option value="countries/ir">Iran</option><option value="countries/iq">Iraq</option><option value="index"> International — All World</option>
         </optgroup>
-        <optgroup label=" Aur Muft Sources (Legal / Public)">
+        <optgroup label="More free sources (legal / public)">
         <option value="ext:freetv-in"> Free-TV India (GitHub)</option>
         <option value="ext:freetv-world"> Free-TV World (GitHub)</option>
         <option value="ext:radio-in"> Radio — India</option>
@@ -287,7 +375,7 @@ footer b{color:var(--text)}
         <option value="ext:openmovies"> Open Movies (Blender · CC)</option>
         <option value="ext:vod-movies"> Free Films — Public Domain</option>
         </optgroup>
-        <optgroup label=" TV — Category ke hisaab se">
+        <optgroup label="TV — by category">
         <option value="categories/news">World News</option>
         <option value="categories/movies">World Movies</option>
         <option value="categories/music">World Music</option>
@@ -313,7 +401,7 @@ footer b{color:var(--text)}
         <option value="categories/legislative">World Legislative</option>
         <option value="categories/shop">World Shopping</option>
         </optgroup>
-        <optgroup label=" TV — by language">
+        <optgroup label="TV — by language">
         <option value="languages/hin">Hindi TV</option>
         <option value="languages/eng">English TV</option>
         <option value="languages/urd">Urdu TV</option>
@@ -334,7 +422,7 @@ footer b{color:var(--text)}
         <option value="all"> Language: All</option>
       </select>
       <button class="btn" id="favToggle"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> Favorites</button>
-      <a class="btn" href="https://bhatijidev.github.io/free-live-radio/" style="background:#be123c;border-color:#be123c;color:#fff" title="Live Radio suno"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg> Live Radio</a>
+      <a class="btn" href="https://bhatijidev.github.io/free-live-radio/" style="background:#be123c;border-color:#be123c;color:#fff" title="Listen to Live Radio"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg> Live Radio</a>
       <button class="btn" id="settingsBtn" title="All settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings</button>
       <a class="btn dl" href="FreeLiveTV.apk" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
     </div>
@@ -353,6 +441,7 @@ footer b{color:var(--text)}
       <div class="seek-ind left" id="seekLeft"><div><svg class="ic lg" aria-hidden="true"><use href="#i-rewind"></use></svg><span id="seekLeftTxt">-10s</span><small>back</small></div></div>
       <div class="seek-ind right" id="seekRight"><div><svg class="ic lg" aria-hidden="true"><use href="#i-forward"></use></svg><span id="seekRightTxt">+10s</span><small>forward</small></div></div>
       <div class="caption-box" id="captionBox"></div>
+      <div class="center-flash" id="centerFlash" aria-hidden="true"><span id="centerFlashIcon"></span></div>
       <div class="overlay" id="overlay">
         <div class="topbar"><span class="livepill"><svg class="ic" aria-hidden="true"><use href="#i-dot"></use></svg> LIVE</span><h2 id="ovTitle">Free Live TV</h2></div>
         <div class="qpop" id="qPop"><h3>Quality</h3><div id="qPopList"></div></div>
@@ -416,7 +505,7 @@ footer b{color:var(--text)}
         <div class="set-row">
           <label>Speed <select id="speedSel"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label>
           <label>Screen <select id="aspectSel">
-            <option value="fit">Fit (poora dikhe)</option><option value="fill">Fill (screen bhare)</option>
+            <option value="fit">Fit (whole video)</option><option value="fill">Fill (fill screen)</option>
             <option value="16:9">16:9</option><option value="4:3">4:3</option><option value="21:9">21:9</option>
             <option value="stretch">Stretch</option><option value="zoom">Zoom</option></select></label>
           <label>Picture <select id="filterSel">
@@ -1083,7 +1172,7 @@ function loadSettings(){
 const settings=loadSettings();
 hdOnly=settings.hdOnly;favOnly=settings.favOnly;cat=settings.cat||'All';
 function saveSettings(){try{localStorage.setItem('fltv_settings',JSON.stringify(settings));localStorage.setItem('fltv_quality',settings.quality)}catch(e){}}
-const ASPECTS=[['fit','Fit','Poora video, kaale kinare'],['fill','Fill','Screen bhare, kinare kate'],['16:9','16:9','Widescreen'],['4:3','4:3','Purana TV'],['21:9','21:9','Cinema'],['stretch','Stretch','Kheench kar bhare'],['zoom','Zoom','Bada karke bhare']];
+const ASPECTS=[['fit','Fit','Whole video, black bars'],['fill','Fill','Fill screen, edges cropped'],['16:9','16:9','Widescreen'],['4:3','4:3','Old TV'],['21:9','21:9','Cinema'],['stretch','Stretch','Stretch to fill'],['zoom','Zoom','Zoom to fill']];
 if(localStorage.getItem('fltv_aspect_v2')!=='1'){
   if(settings.aspect==='contain')settings.aspect='fit';
   else if(settings.aspect==='cover')settings.aspect='fill';
@@ -1438,12 +1527,33 @@ function buildQPop(){
 const stageEl=$('stage');
 stageEl.addEventListener('mousemove',()=>showOverlay());
 stageEl.addEventListener('touchstart',()=>showOverlay(),{passive:true});
-video.addEventListener('click',()=>{
-  if(video.muted&&!settings.muted&&autoStart){video.muted=false;autoStart=false;setStatus(' Sound is on.');syncOv();}
+let centerTapTimer=null,centerFlashTimer=null;
+function flashCenter(paused){
+  $('centerFlashIcon').innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-'+(paused?'pause':'play')+'"></use></svg>';
+  $('centerFlash').classList.add('show');
+  clearTimeout(centerFlashTimer);
+  centerFlashTimer=setTimeout(()=>$('centerFlash').classList.remove('show'),550);
+}
+function centerTogglePlay(){
+  if(!current)return;
+  if(video.paused){video.play().catch(()=>{});flashCenter(false);}
+  else{video.pause();flashCenter(true);}
+  showOverlay();setTimeout(syncOv,60);
+}
+video.addEventListener('click',e=>{
+  if(video.muted&&!settings.muted&&autoStart){video.muted=false;autoStart=false;setStatus(' Sound is on.');syncOv();showOverlay();return;}
+  const r=stageEl.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  if(x>0.35&&x<0.65&&y>0.2&&y<0.8){
+    // Center click = play/pause (short wait so double-click fullscreen still works)
+    clearTimeout(centerTapTimer);
+    centerTapTimer=setTimeout(centerTogglePlay,280);
+  }
   showOverlay();
 });
 video.addEventListener('dblclick',e=>{const r=stageEl.getBoundingClientRect();const x=(e.clientX-r.left)/r.width;
-  if(x<0.4)doSeek(-1);else if(x>0.6)doSeek(1);else $('fsBtn').click();});
+  if(x<0.35)doSeek(-1);else if(x>0.65)doSeek(1);
+  else{clearTimeout(centerTapTimer);$('fsBtn').click();}});
 $('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')showOverlay()});
 $('ovPlay').onclick=()=>{video.paused?video.play().catch(()=>{}):video.pause();showOverlay(true);setTimeout(syncOv,60)};
 $('ovPrev').onclick=()=>{stepChannel(-1);showOverlay()};
@@ -1519,6 +1629,7 @@ stageEl.addEventListener('pointerdown',e=>{
   const r=stageEl.getBoundingClientRect();
   gStart={id:e.pointerId,x:e.clientX,y:e.clientY,h:r.height||1,
           side:(e.clientX-r.left)<r.width/2?'brightness':'volume',
+          cx:(e.clientX-r.left)/r.width,cy:(e.clientY-r.top)/r.height,
           bright:settings.bright,vol:settings.masterVol};
   gMoved=false;
 },{passive:true});
@@ -1543,7 +1654,9 @@ function endGesture(e){
   if(gMoved){gSuppressClickUntil=Date.now()+350;lastTap={t:0,side:null};}
   else{
     const now=Date.now(),side=gStart.side;
-    if(now-lastTap.t<320&&lastTap.side===side){
+    const center=gStart.cx>0.35&&gStart.cx<0.65&&gStart.cy>0.2&&gStart.cy<0.8;
+    if(center){lastTap={t:0,side:null};}
+    else if(now-lastTap.t<320&&lastTap.side===side){
       doSeek(side==='brightness'?-1:1);
       gSuppressClickUntil=now+400;lastTap={t:0,side:null};
     }else lastTap={t:now,side};
@@ -1568,7 +1681,7 @@ function showSeekInd(dir){
 }
 function doSeek(dir){
   showSeekInd(dir);
-  if(!current){setStatus('Pehle ek channel chalao, phir double-tap seek kaam karega.');return}
+  if(!current){setStatus('Play a channel first, then double-tap seek will work.');return}
   const amt=dir*seekSeconds();
   try{
     const sk=video.seekable;
@@ -1592,7 +1705,7 @@ function syncSeekUi(){
   $('seekCustomWrap').style.display=settings.seekSec==='custom'?'block':'none';
 }
 $('seekSel').onchange=e=>{settings.seekSec=e.target.value==='custom'?'custom':+e.target.value;saveSettings();syncSeekUi();
-  setStatus('Double-tap seek: <b>'+seekSeconds()+' seconds</b> set ho gaya.');};
+  setStatus('Double-tap seek set to <b>'+seekSeconds()+' seconds</b>.');};
 $('seekCustom').oninput=e=>{settings.seekCustom=Math.max(1,Math.min(120,+e.target.value||15));saveSettings();};
 syncSeekUi();
 

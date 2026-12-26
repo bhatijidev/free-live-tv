@@ -2,6 +2,14 @@ package in.freelivetv.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.PictureInPictureParams;
+import android.app.PendingIntent;
+import android.app.RemoteAction;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
+import android.content.res.Configuration;
+import android.graphics.drawable.Icon;
+import android.util.Rational;
 import android.widget.CheckBox;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
@@ -169,7 +177,11 @@ public class MainActivity extends Activity {
     boolean favOnly = false, fullscreen = false, hdOnly = false, sortAz = false, adultMode = false;
     LinearLayout overlayBar; TextView ovTitle; Button ovPlayBtn, adultBtn;
     FrameLayout playerBox; LinearLayout headerBar, nowBar; View statusBar;
-    HorizontalScrollView qualityScroll, ctlScroll;
+    View qualityScroll, ctlScroll;
+    boolean wantPlay = false, inPip = false;
+    long lastCenterTap = 0;
+    BroadcastReceiver pipReceiver;
+    static final String PIP_ACTION = "in.freelivetv.app.PIP_ACTION";
     Button settingsBtn;
     Button ovAspectBtn, aspectBtn, ovCcBtn, ovTrBtn, ovQualityBtn;
     int sourceIdx = 0;
@@ -178,9 +190,9 @@ public class MainActivity extends Activity {
     Spinner srcSpinner;
     String aspectMode = "fit";
     int videoW = 0, videoH = 0;
-    final String[][] ASPECTS = {{"fit","Fit","Poora video, kaale kinare"},{"fill","Fill","Screen bhare, kinare kate"},
-        {"16:9","16:9","Widescreen"},{"4:3","4:3","Purana TV"},{"21:9","21:9","Cinema"},
-        {"stretch","Stretch","Kheench kar bhare"},{"zoom","Zoom","Bada karke bhare"}};
+    final String[][] ASPECTS = {{"fit","Fit","Whole video, black bars"},{"fill","Fill","Fill screen, edges cropped"},
+        {"16:9","16:9","Widescreen"},{"4:3","4:3","Old TV"},{"21:9","21:9","Cinema"},
+        {"stretch","Stretch","Stretch to fill"},{"zoom","Zoom","Zoom to fill"}};
     int audioPreset = 0, sleepIdx = 0, brightIdx = 0;
     Equalizer eq; BassBoost bassBoost; LoudnessEnhancer loudness;
     final Handler handler = new Handler(Looper.getMainLooper());
@@ -348,7 +360,21 @@ public class MainActivity extends Activity {
         autoLocationLabel = SOURCES[sourceIdx][0];
         cat = prefs.getString("cat", "All");
         volumePercent = clamp(prefs.getInt("volumePercent", -1), -1, 200);
+        pipReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                String cmd = i.getStringExtra("cmd");
+                if ("next".equals(cmd)) stepChannel(1);
+                else togglePlay();
+            }
+        };
+        try {
+            if (Build.VERSION.SDK_INT >= 33)
+                registerReceiver(pipReceiver, new IntentFilter(PIP_ACTION), Context.RECEIVER_NOT_EXPORTED);
+            else
+                registerReceiver(pipReceiver, new IntentFilter(PIP_ACTION));
+        } catch (Exception ignored) {}
         buildUi();
+        updatePipParams();
         load(SOURCES[sourceIdx][1]);
     }
 
@@ -361,19 +387,21 @@ public class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this); headerBar = header;
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(14), dp(10), dp(14), dp(6));
+        header.setPadding(dp(12), dp(8), dp(12), dp(4));
         TextView mark = tv("", 16, Color.WHITE, true); setIcon(mark, "play", Color.WHITE);
         mark.setGravity(Gravity.CENTER);
         mark.setBackground(bg(RED, 10, 0));
         header.addView(mark, new LinearLayout.LayoutParams(dp(38), dp(38)));
-        TextView title = tv("  Free Live TV", 21, TEXT, true);
-        header.addView(title);
+        TextView title = tv("  Free Live TV", 19, TEXT, true);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         TextView live = tv("LIVE", 12, Color.parseColor("#FF6B73"), true); setIcon(live, "dot", Color.parseColor("#FF6B73"));
         header.addView(live);
-        View hSp = new View(this);
-        header.addView(hSp, new LinearLayout.LayoutParams(0, 1, 1));
-        Button radioBtn = smallBtn("Live Radio"); setIcon(radioBtn, "radio", TEXT); radioBtn.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://bhatijidev.github.io/free-live-radio/")))); header.addView(radioBtn);
-        settingsBtn = smallBtn("Settings"); setIcon(settingsBtn, "gear", TEXT);
+        Button radioBtn = smallBtn("Radio"); radioBtn.setContentDescription("Live Radio"); setIcon(radioBtn, "radio", TEXT); radioBtn.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://bhatijidev.github.io/free-live-radio/")))); header.addView(radioBtn);
+        settingsBtn = smallBtn(""); setIcon(settingsBtn, "gear", TEXT);
+        settingsBtn.setContentDescription("Settings");
+        settingsBtn.setPadding(dp(10), 0, dp(10), 0);
         settingsBtn.setOnClickListener(v -> showSettings());
         header.addView(settingsBtn);
         root.addView(header);
@@ -395,7 +423,7 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
-        bp.bottomMargin = dp(14);
+        bp.bottomMargin = dp(64); bp.leftMargin = dp(12); bp.rightMargin = dp(12);
         playerBox.addView(bufText, bp);
         bufText.setVisibility(View.GONE);
         qBadge = tv("AUTO", 11, Color.WHITE, true);
@@ -414,14 +442,14 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         playerBox.addView(gestureInd, gp);
         gestureInd.setVisibility(View.GONE);
-        gestureHint = tv("Left swipe = Brightness · Right swipe = Volume 200% · Double-tap = Seek", 11, Color.WHITE, true);
+        gestureHint = tv("Left: Brightness · Right: Volume · Double-tap: Seek", 11, Color.WHITE, true);
         gestureHint.setGravity(Gravity.CENTER);
         gestureHint.setBackground(bg(Color.argb(160,0,0,0), 999, 0));
         gestureHint.setPadding(dp(14), dp(6), dp(14), dp(6));
         FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
-        hp.bottomMargin = dp(58); hp.leftMargin = dp(10); hp.rightMargin = dp(10);
+        hp.bottomMargin = dp(106); hp.leftMargin = dp(10); hp.rightMargin = dp(10);
         playerBox.addView(gestureHint, hp);
         handler.postDelayed(() -> { if (gestureHint != null) gestureHint.setVisibility(View.GONE); }, 6000);
         captionTv = tv("", 16, Color.WHITE, true);
@@ -431,7 +459,7 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams cap = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
-        cap.bottomMargin = dp(72); cap.leftMargin = dp(16); cap.rightMargin = dp(16);
+        cap.bottomMargin = dp(106); cap.leftMargin = dp(16); cap.rightMargin = dp(16);
         playerBox.addView(captionTv, cap);
         captionTv.setVisibility(View.GONE);
         seekInd = tv("", 22, Color.WHITE, true);
@@ -453,7 +481,7 @@ public class MainActivity extends Activity {
         LinearLayout ovTop = new LinearLayout(this);
         ovTop.setOrientation(LinearLayout.HORIZONTAL);
         ovTop.setGravity(Gravity.CENTER_VERTICAL);
-        ovTop.setPadding(dp(12), dp(10), dp(12), dp(18));
+        ovTop.setPadding(dp(12), dp(10), dp(92), dp(18));
         ovTop.setBackground(new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{Color.argb(190,0,0,0), Color.TRANSPARENT}));
@@ -462,6 +490,7 @@ public class MainActivity extends Activity {
         ovTop.addView(livePill);
         ovTitle = tv("  Free Live TV", 15, Color.WHITE, true);
         ovTitle.setSingleLine(true);
+        ovTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         ovTop.addView(ovTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         playerBox.addView(ovTop, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
@@ -469,7 +498,7 @@ public class MainActivity extends Activity {
         overlayBar = new LinearLayout(this);
         overlayBar.setOrientation(LinearLayout.HORIZONTAL);
         overlayBar.setGravity(Gravity.CENTER_VERTICAL);
-        overlayBar.setPadding(dp(6), dp(18), dp(6), dp(6));
+        overlayBar.setPadding(dp(4), dp(18), dp(4), dp(4));
         overlayBar.setBackground(new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{Color.argb(205,0,0,0), Color.TRANSPARENT}));
@@ -484,7 +513,7 @@ public class MainActivity extends Activity {
         overlayBar.addView(ovSp, new LinearLayout.LayoutParams(0, 1, 1));
         // Saaf labels: CC = Subtitle on/off,  = Translator (bhasha badlo)
         ovCcBtn = ovBtn("CC");
-        ovCcBtn.setTextSize(14); ovCcBtn.setMinWidth(dp(42)); ovCcBtn.setMinimumWidth(dp(42));
+        ovCcBtn.setTextSize(12); ovCcBtn.setMinWidth(dp(38)); ovCcBtn.setMinimumWidth(dp(38));
         ovCcBtn.setContentDescription("Subtitle CC on off");
         ovCcBtn.setOnClickListener(v -> {
             if (trOn) { stopTranslator(null); Toast.makeText(this, "Subtitle (CC) OFF", Toast.LENGTH_SHORT).show(); }
@@ -493,16 +522,16 @@ public class MainActivity extends Activity {
         });
         overlayBar.addView(ovCcBtn);
         ovTrBtn = ovBtn(langName(trDst)); setIcon(ovTrBtn, "globe", Color.WHITE);
-        ovTrBtn.setTextSize(12); ovTrBtn.setMinWidth(dp(64)); ovTrBtn.setMinimumWidth(dp(64));
+        ovTrBtn.setTextSize(11); ovTrBtn.setMinWidth(dp(54)); ovTrBtn.setMinimumWidth(dp(54));
         ovTrBtn.setContentDescription("Translator — change language");
         ovTrBtn.setOnClickListener(v -> { showTranslateSettings(null); scheduleOverlayHide(); });
         overlayBar.addView(ovTrBtn);
         ovAspectBtn = ovBtn(aspectLabel());
-        ovAspectBtn.setTextSize(12); ovAspectBtn.setMinWidth(dp(40)); ovAspectBtn.setMinimumWidth(dp(40));
+        ovAspectBtn.setTextSize(11); ovAspectBtn.setMinWidth(dp(36)); ovAspectBtn.setMinimumWidth(dp(36));
         ovAspectBtn.setOnClickListener(v -> showAspectMenu());
         overlayBar.addView(ovAspectBtn);
         ovQualityBtn = ovBtn(chosenQuality.equals("auto") ? "Auto" : chosenQuality + "p");
-        ovQualityBtn.setTextSize(12); ovQualityBtn.setMinWidth(dp(48)); ovQualityBtn.setMinimumWidth(dp(48));
+        ovQualityBtn.setTextSize(11); ovQualityBtn.setMinWidth(dp(42)); ovQualityBtn.setMinimumWidth(dp(42));
         ovQualityBtn.setContentDescription("Quality");
         ovQualityBtn.setOnClickListener(v -> showQualityMenu());
         overlayBar.addView(ovQualityBtn);
@@ -557,8 +586,30 @@ public class MainActivity extends Activity {
                 case MotionEvent.ACTION_UP:
                     if (!gestureMoved) {
                         long now = SystemClock.uptimeMillis();
-                        boolean left = e.getX() < v.getWidth() / 2f;
-                        if (now - lastTapTime < 320 && lastTapLeft == left) {
+                        float fx = e.getX() / Math.max(1, v.getWidth());
+                        float fy = e.getY() / Math.max(1, v.getHeight());
+                        boolean center = fx > 0.35f && fx < 0.65f && fy > 0.2f && fy < 0.8f;
+                        boolean left = fx < 0.5f;
+                        if (center) {
+                            // Center tap = play/pause (ignore a fast second tap)
+                            if (now - lastCenterTap > 400) {
+                                lastCenterTap = now;
+                                if (mp == null && current != null) play(current);
+                                else togglePlay();
+                                if (seekInd != null) {
+                                    seekInd.setText("");
+                                    setIcon(seekInd, isPlayingNow() ? "play" : "pause", Color.WHITE);
+                                    seekInd.setVisibility(View.VISIBLE);
+                                    handler.postDelayed(() -> seekInd.setVisibility(View.GONE), 600);
+                                }
+                                if (overlayBar != null) {
+                                    overlayBar.setVisibility(View.VISIBLE);
+                                    scheduleOverlayHide();
+                                }
+                            }
+                            lastTapTime = 0;
+                        } else if (now - lastTapTime < 320 && lastTapLeft == left
+                                && (fx < 0.35f || fx > 0.65f)) {
                             doSeek(left ? -1 : 1);
                             lastTapTime = 0;
                         } else {
@@ -586,7 +637,9 @@ public class MainActivity extends Activity {
         LinearLayout nowTexts = new LinearLayout(this);
         nowTexts.setOrientation(LinearLayout.VERTICAL);
         nowName = tv("Starting a news channel for your location…", 16, TEXT, true);
+        nowName.setSingleLine(true); nowName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         nowMeta = tv("A random news channel will play automatically · Free-to-air live streams", 12, MUTED, false);
+        nowMeta.setSingleLine(true); nowMeta.setEllipsize(android.text.TextUtils.TruncateAt.END);
         nowTexts.addView(nowName); nowTexts.addView(nowMeta);
         now.addView(nowTexts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         favBtn = smallBtn(""); setIcon(favBtn, "star", GOLD); favBtn.setContentDescription("Add to favorites");
@@ -603,14 +656,16 @@ public class MainActivity extends Activity {
         qWrap.setOrientation(LinearLayout.HORIZONTAL);
         qWrap.setGravity(Gravity.CENTER_VERTICAL);
         qWrap.setPadding(dp(12), dp(4), dp(12), dp(2));
-        qWrap.addView(tv("Quality  ", 12, MUTED, true));
+        TextView qLab = tv("Quality", 12, MUTED, true);
+        LinearLayout.LayoutParams qLabLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        qLabLp.rightMargin = dp(8);
+        qWrap.addView(qLab, qLabLp);
         qualityRow = new LinearLayout(this);
         qualityRow.setOrientation(LinearLayout.HORIZONTAL);
-        qWrap.addView(qualityRow);
-        HorizontalScrollView qScroll = new HorizontalScrollView(this); qualityScroll = qScroll;
-        qScroll.setHorizontalScrollBarEnabled(false);
-        qScroll.addView(qWrap);
-        root.addView(qScroll);
+        qWrap.addView(qualityRow, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        qualityScroll = qWrap;
+        root.addView(qWrap);
         buildQualityRow();
 
         // Main controls only: Prev / Next (everything else is in Settings, above)
@@ -625,11 +680,12 @@ public class MainActivity extends Activity {
         next.setOnClickListener(v -> stepChannel(1));
         ctl.addView(next);
         TextView ctlNote = tv("Everything else is in Settings", 12, MUTED, false); setIcon(ctlNote, "gear", MUTED);
-        ctl.addView(ctlNote);
-        HorizontalScrollView ctlScroll = new HorizontalScrollView(this); this.ctlScroll = ctlScroll;
-        ctlScroll.setHorizontalScrollBarEnabled(false);
-        ctlScroll.addView(ctl);
-        root.addView(ctlScroll);
+        ctlNote.setSingleLine(true); ctlNote.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams ctlNoteLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        ctlNoteLp.leftMargin = dp(10);
+        ctl.addView(ctlNote, ctlNoteLp);
+        this.ctlScroll = ctl;
+        root.addView(ctl);
 
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -645,7 +701,7 @@ public class MainActivity extends Activity {
         search.setBackground(bg(CARD, 12, BORDER));
         search.setPadding(dp(14), dp(10), dp(14), dp(10));
         search.setSingleLine(true);
-        controls.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        controls.addView(search, new LinearLayout.LayoutParams(0, dp(48), 1));
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             public void onTextChanged(CharSequence s, int a, int b, int c) {
@@ -677,7 +733,6 @@ public class MainActivity extends Activity {
             }
             public void onNothingSelected(AdapterView<?> p) {}
         });
-        controls.addView(src);
         favToggleBtn = smallBtn("Fav"); setIcon(favToggleBtn, "star", GOLD);
         favToggleBtn.setTextColor(favOnly ? GOLD : TEXT);
         favToggleBtn.setOnClickListener(v -> {
@@ -688,6 +743,13 @@ public class MainActivity extends Activity {
         });
         controls.addView(favToggleBtn);
         body.addView(controls);
+        LinearLayout srcRow = new LinearLayout(this);
+        srcRow.setOrientation(LinearLayout.HORIZONTAL);
+        srcRow.setPadding(dp(12), dp(2), dp(12), dp(4));
+        src.setBackground(bg(CARD, 12, BORDER));
+        src.setPadding(dp(10), 0, dp(6), 0);
+        srcRow.addView(src, new LinearLayout.LayoutParams(0, dp(48), 1));
+        body.addView(srcRow);
         //  Search dropdown: type karo, suggestion dabao, seedha chalega
         qDrop = new LinearLayout(this);
         qDrop.setOrientation(LinearLayout.VERTICAL);
@@ -705,9 +767,11 @@ public class MainActivity extends Activity {
         langRow.setGravity(Gravity.CENTER_VERTICAL);
         langRow.setPadding(dp(12), dp(2), dp(12), dp(2));
         langBtn = smallBtn("Language: All"); setIcon(langBtn, "globe", TEXT);
+        langBtn.setSingleLine(true); langBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
         langBtn.setOnClickListener(v -> showLanguageMenu());
-        langRow.addView(langBtn);
-        langRow.addView(tv("   Only languages available in this country appear in the list", 12, MUTED, false));
+        LinearLayout.LayoutParams langLp = new LinearLayout.LayoutParams(0, dp(44), 1);
+        langLp.leftMargin = 0;
+        langRow.addView(langBtn, langLp);
         body.addView(langRow);
         // Category chips
         HorizontalScrollView hsv = new HorizontalScrollView(this);
@@ -773,7 +837,7 @@ public class MainActivity extends Activity {
         if (sleepRunnable != null) handler.removeCallbacks(sleepRunnable);
         int m = SLEEP_MINS[clamp(sleepIdx, 0, SLEEP_MINS.length - 1)];
         if (m > 0) {
-            sleepRunnable = () -> { if (mp != null) try { mp.pause(); } catch (Exception ignored) {}
+            sleepRunnable = () -> { wantPlay = false; if (mp != null) try { mp.pause(); } catch (Exception ignored) {}
                 Toast.makeText(this, "Sleep timer: paused. Good night ", Toast.LENGTH_LONG).show(); };
             handler.postDelayed(sleepRunnable, m * 60000L);
         }
@@ -928,13 +992,14 @@ public class MainActivity extends Activity {
 
     Button smallBtn(String s) {
         Button b = new Button(this);
-        b.setText(s); b.setTextColor(TEXT); b.setTextSize(15);
+        b.setText(s); b.setTextColor(TEXT); b.setTextSize(14); b.setAllCaps(false);
+        b.setMinWidth(0); b.setMinimumWidth(0); b.setSingleLine(true);
         b.setBackground(bg(Color.parseColor("#1C2338"), 12, BORDER));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(44));
         lp.leftMargin = dp(8);
         b.setLayoutParams(lp);
-        b.setPadding(dp(14), 0, dp(14), 0);
+        b.setPadding(dp(12), 0, dp(12), 0);
         return b;
     }
 
@@ -1348,7 +1413,82 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (fullscreen) toggleFullscreen(); else super.onBackPressed();
+        if (fullscreen) toggleFullscreen();
+        else if (enterPip()) { /* playing video continues in PiP */ }
+        else super.onBackPressed();
+    }
+
+    /* ---------- Picture-in-Picture: auto on Home / Back / minimize ---------- */
+    boolean isPlayingNow() {
+        try { return mp != null && mp.isPlaying(); } catch (Exception e) { return false; }
+    }
+
+    PictureInPictureParams pipParams() {
+        PictureInPictureParams.Builder b = new PictureInPictureParams.Builder()
+                .setAspectRatio(new Rational(16, 9));
+        if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(wantPlay && current != null);
+        try {
+            java.util.List<RemoteAction> actions = new java.util.ArrayList<>();
+            boolean playing = isPlayingNow();
+            Intent pi = new Intent(PIP_ACTION).setPackage(getPackageName()).putExtra("cmd", "toggle");
+            PendingIntent pp = PendingIntent.getBroadcast(this, 1, pi,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            int iconId = getResources().getIdentifier(playing ? "ic_pause" : "ic_play", "drawable", getPackageName());
+            actions.add(new RemoteAction(Icon.createWithResource(this, iconId),
+                    playing ? "Pause" : "Play", playing ? "Pause" : "Play", pp));
+            Intent ni = new Intent(PIP_ACTION).setPackage(getPackageName()).putExtra("cmd", "next");
+            PendingIntent np = PendingIntent.getBroadcast(this, 2, ni,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            int nextId = getResources().getIdentifier("ic_next", "drawable", getPackageName());
+            actions.add(new RemoteAction(Icon.createWithResource(this, nextId), "Next", "Next channel", np));
+            b.setActions(actions);
+        } catch (Exception ignored) {}
+        return b.build();
+    }
+
+    void updatePipParams() {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try { setPictureInPictureParams(pipParams()); } catch (Exception ignored) {}
+    }
+
+    boolean enterPip() {
+        if (Build.VERSION.SDK_INT < 26 || inPip) return false;
+        if (current == null || (!wantPlay && !isPlayingNow())) return false;
+        try {
+            if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE))
+                return false;
+            return enterPictureInPictureMode(pipParams());
+        } catch (Exception e) { return false; }
+    }
+
+    @Override protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        enterPip();
+    }
+
+    @Override public void onPictureInPictureModeChanged(boolean isInPip, Configuration newConfig) {
+        super.onPictureInPictureModeChanged(isInPip, newConfig);
+        inPip = isInPip;
+        int vis = (isInPip || fullscreen) ? View.GONE : View.VISIBLE;
+        if (headerBar != null) headerBar.setVisibility(vis);
+        if (nowBar != null) nowBar.setVisibility(vis);
+        if (statusBar != null) statusBar.setVisibility(vis);
+        if (qualityScroll != null) qualityScroll.setVisibility(vis);
+        if (ctlScroll != null) ctlScroll.setVisibility(vis);
+        if (body != null) body.setVisibility(vis);
+        if (overlayBar != null) overlayBar.setVisibility(isInPip ? View.GONE : View.VISIBLE);
+        if (gestureHint != null && isInPip) gestureHint.setVisibility(View.GONE);
+        if (playerBox != null) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) playerBox.getLayoutParams();
+            if (isInPip || fullscreen) { lp.height = 0; lp.weight = 1; }
+            else {
+                lp.weight = 0;
+                lp.height = getResources().getDisplayMetrics().widthPixels * 9 / 16;
+            }
+            playerBox.setLayoutParams(lp);
+        }
+        if (!isInPip) scheduleOverlayHide();
+        handler.postDelayed(this::applyAspect, 120);
     }
 
     void toggleFav(Channel c) {
@@ -1363,6 +1503,7 @@ public class MainActivity extends Activity {
     }
 
     void play(Channel c) {
+        wantPlay = true;
         current = c;
         if (prefs != null && c != null) {
             Set<String> hist = new HashSet<>(prefs.getStringSet("history", new HashSet<>()));
@@ -1407,7 +1548,7 @@ public class MainActivity extends Activity {
                 spinnerBar.setVisibility(View.GONE);
                 bufText.setVisibility(View.GONE);
                 status.setText("");
-                m.start(); applyAudio(); applyClarity();
+                m.start(); applyAudio(); applyClarity(); updatePipParams();
             });
             mp.setOnInfoListener((m, what, extra) -> {
                 if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) {
@@ -1525,22 +1666,19 @@ public class MainActivity extends Activity {
         for (int i = 0; i < labels.length; i++) {
             final String val = values[i];
             Button b = new Button(this);
-            b.setText(labels[i]); b.setTextSize(13);
+            b.setText(labels[i]); b.setTextSize(12); b.setAllCaps(false);
+            b.setMinWidth(0); b.setMinimumWidth(0);
             boolean on = chosenQuality.equals(val);
             b.setTextColor(on ? Color.WHITE : TEXT);
             b.setBackground(bg(on ? RED : Color.parseColor("#1C2338"), 999, BORDER));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(38));
-            lp.rightMargin = dp(7);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(38), 1);
+            if (i < labels.length - 1) lp.rightMargin = dp(6);
             b.setLayoutParams(lp);
-            b.setPadding(dp(15), 0, dp(15), 0);
+            b.setPadding(dp(2), 0, dp(2), 0);
             b.setOnClickListener(v -> { chosenQuality = val; prefs.edit().putString("quality", val).apply(); buildQualityRow(); applyQuality(true); });
             qualityRow.addView(b);
         }
-        if (variantInfo.size() == 1) {
-            TextView n = tv("  This channel sends only " + variantInfo.get(0)[0] + "p", 11, MUTED, false);
-            qualityRow.addView(n);
-        }
+        // Single-quality note is shown by the quality badge; keep the row clean.
     }
 
     void applyQuality(boolean announce) {
@@ -1592,10 +1730,10 @@ public class MainActivity extends Activity {
 
     Button ovBtn(String s) {
         Button b = new Button(this);
-        b.setText(s); b.setTextColor(Color.WHITE); b.setTextSize(19);
+        b.setText(s); b.setTextColor(Color.WHITE); b.setTextSize(17); b.setAllCaps(false);
         b.setBackgroundColor(Color.TRANSPARENT);
-        b.setMinWidth(dp(46)); b.setMinimumWidth(dp(46));
-        b.setPadding(dp(6), dp(4), dp(6), dp(4));
+        b.setMinWidth(dp(40)); b.setMinimumWidth(dp(40));
+        b.setPadding(dp(3), dp(4), dp(3), dp(4));
         return b;
     }
 
@@ -1608,8 +1746,9 @@ public class MainActivity extends Activity {
     void togglePlay() {
         if (mp == null) return;
         try {
-            if (mp.isPlaying()) { mp.pause(); setIcon(ovPlayBtn, "play", Color.WHITE); }
-            else { mp.start(); setIcon(ovPlayBtn, "pause", Color.WHITE); scheduleOverlayHide(); }
+            if (mp.isPlaying()) { mp.pause(); wantPlay = false; setIcon(ovPlayBtn, "play", Color.WHITE); }
+            else { mp.start(); wantPlay = true; setIcon(ovPlayBtn, "pause", Color.WHITE); scheduleOverlayHide(); }
+            updatePipParams();
         } catch (Exception ignored) {}
     }
 
@@ -1945,7 +2084,7 @@ public class MainActivity extends Activity {
             card.setOrientation(LinearLayout.VERTICAL);
             card.setBackground(bg(CARD, 14, BORDER));
             card.setPadding(dp(12), dp(10), dp(12), dp(10));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(158), ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(146), ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = dp(10);
             card.setLayoutParams(lp);
             String icon = c.cat.toLowerCase().contains("radio") ? ""
@@ -2102,7 +2241,7 @@ public class MainActivity extends Activity {
         head.setPadding(dp(8), dp(4), dp(8), dp(6));
         qDrop.addView(head);
         if (qPicks.isEmpty()) {
-            TextView e = tv(all.isEmpty() ? "Channel list load ho rahi hai…"
+            TextView e = tv(all.isEmpty() ? "Loading channel list…"
                     : "No channel found. Try another name, or change country / language.", 13, MUTED, false);
             e.setPadding(dp(8), dp(4), dp(8), dp(8));
             qDrop.addView(e);
@@ -2164,7 +2303,7 @@ public class MainActivity extends Activity {
         for (String c : cats) {
             Button b = new Button(this);
             b.setText(c.equals("All") ? "All" : c + "  " + counts.get(c));
-            b.setTextSize(13);
+            b.setTextSize(13); b.setAllCaps(false);
             b.setTextColor(c.equals(cat) ? Color.WHITE : TEXT);
             b.setBackground(bg(c.equals(cat) ? RED : CARD, 999, BORDER));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -2273,6 +2412,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (pipReceiver != null) { try { unregisterReceiver(pipReceiver); } catch (Exception ignored) {} }
         trOn = false;
         if (recognizer != null) { try { recognizer.destroy(); } catch (Exception ignored) {} }
         if (tts != null) { try { tts.stop(); tts.shutdown(); } catch (Exception ignored) {} }
