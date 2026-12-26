@@ -911,8 +911,6 @@ public class MainActivity extends Activity {
         box.addView(note);
 
         settingHead(box, "Playback & Screen");
-        Button qBtn = settingRow(box, "Quality: " + (chosenQuality.equals("auto") ? "Auto" : chosenQuality + "p"));
-        qBtn.setOnClickListener(v -> showQualityMenu());
         Button audioBtn = settingRow(box, "Audio: " + AUDIO_NAMES[audioPreset]);
         audioBtn.setOnClickListener(v -> {
             audioPreset = (audioPreset + 1) % AUDIO_NAMES.length;

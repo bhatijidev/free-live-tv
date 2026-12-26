@@ -457,9 +457,9 @@ header{position:relative;z-index:200;overflow:visible}
         <option value="all"> Language: All</option>
       </select>
       <button class="btn" id="favToggle"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> Favorites</button>
-      <a class="btn" href="https://bhatijidev.github.io/free-live-radio/?v=20261226f" style="background:#be123c;border-color:#be123c;color:#fff" title="Listen to Live Radio"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg> Live Radio</a>
+      <a class="btn" href="https://bhatijidev.github.io/free-live-radio/?v=20261226g" style="background:#be123c;border-color:#be123c;color:#fff" title="Listen to Live Radio"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg> Live Radio</a>
       <button class="btn" id="settingsBtn" title="All settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings</button>
-      <a class="btn dl" href="FreeLiveTV.apk?v=20261226f" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
+      <a class="btn dl" href="FreeLiveTV.apk?v=20261226g" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
     </div>
   </div>
 </header>
@@ -689,7 +689,7 @@ header{position:relative;z-index:200;overflow:visible}
   so it is removed at the source for everyone, and also tell us via a
   <a href="https://github.com/bhatijidev/free-live-tv/issues" target="_blank" rel="noopener">GitHub issue</a> — we will remove it from our list.
   The 18+ section stays hidden and locked by default and opens only after age confirmation.<br>
-   <a href="FreeLiveTV.apk?v=20261226f" download><b>Download the Android App</b></a> (only 69 KB — more channels play in the app than on the website).<br>
+   <a href="FreeLiveTV.apk?v=20261226g" download><b>Download the Android App</b></a> (only 69 KB — more channels play in the app than on the website).<br>
   Made in India · <span id="yr"></span>
 </footer>
 
@@ -1391,38 +1391,13 @@ function levelLabel(i){
   if(!hls||!hls.levels||!hls.levels[i])return 'AUTO';
   const l=hls.levels[i];return (l.height?l.height+'p':'HD');
 }
-function fillQuality(){
-  const menu=$('qMenu');if(!menu){applyChosenQuality();updateQBadge();return}menu.innerHTML='';
-  const mk=(label,val,disabled,title)=>{
-    const b=document.createElement('button');b.className='qbtn'+(chosenQ===val?' on':'');
-    b.textContent=label;b.disabled=!!disabled;if(title)b.title=title;
-    b.onclick=()=>setQuality(val);menu.appendChild(b);
-  };
-  mk('Auto','auto',false,'Best quality for your internet speed');
-  const heights=(hls&&hls.levels)?[...new Set(hls.levels.map(l=>l.height).filter(Boolean))]:[];
-  QTARGETS.forEach(t=>{
-    const idx=nearestLevel(t);
-    const exact=heights.includes(t);
-    mk(t+'p',String(t),idx===-2,exact?'':'Nearest available quality will be used');
-  });
-  // if stream has only one quality, say so
-  if(heights.length===1){
-    const n=document.createElement('span');n.className='note';
-    n.textContent='This channel sends only '+heights[0]+'p — Sharpen slider can make it clearer.';
-    menu.appendChild(n);
-  }
-  applyChosenQuality();updateQBadge();
-}
+function fillQuality(){applyChosenQuality();updateQBadge()}
 function setQuality(val){
   chosenQ=val;settings.quality=val;saveSettings();
   applyChosenQuality();fillQualityButtons();updateQBadge();updateStats();
   setStatus(val==='auto'?'Quality: <b>Auto</b> — best for your internet.':'Quality: <b>'+val+'p</b> selected.');
 }
-function fillQualityButtons(){
-  document.querySelectorAll('#qMenu .qbtn').forEach(b=>{
-    b.classList.toggle('on',b.textContent.toLowerCase().replace('p','')===String(chosenQ).toLowerCase());
-  });
-}
+function fillQualityButtons(){}
 function applyChosenQuality(){
   if(!hls)return;
   if(chosenQ==='auto'){hls.currentLevel=-1;return}
