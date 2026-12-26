@@ -19,7 +19,7 @@ run([BT / "aapt2", "compile", "-o", M / "res"] + res_files)
 run([BT / "aapt2", "link", "-o", M / "resources.apk", "-I", SDK / "platforms/android-36/android.jar",
      "--manifest", APP / "app/src/main/AndroidManifest.xml",
      "--min-sdk-version", "26", "--target-sdk-version", "34",
-     "--version-code", "9", "--version-name", "1.8"] +
+     "--version-code", "10", "--version-name", "1.9"] +
     sorted(str(p) for p in (M / "res").glob("*.flat")))
 srcs = sorted(str(p) for p in (APP / "app/src/main/java").rglob("*.java"))
 run([SDK / "jdk17/bin/javac", "-source", "17", "-target", "17", "-encoding", "UTF-8",

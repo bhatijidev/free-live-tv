@@ -56,3 +56,11 @@ Made with ❤️ from India
   are preferred, offline ones and the previously played channel are avoided when possible.
   If the user has saved a source in Settings, that saved source is respected. On the web,
   browsers may block sound on autoplay, so it starts muted with a "tap for sound" note.
+- **Controller CC + Translator, Settings popup (v1.9):** the YouTube-style overlay controller
+  now has clearly labelled **CC Subtitle** (one-tap captions on/off, red underline / ● when on)
+  and **🌐 Translate** buttons next to Fit/Quality, on web and in the app. 🌐 opens a small
+  popup right on the video — Subtitle (CC) on/off, translated voice on/off, channel language,
+  and "kis bhasha me chahiye" (target language) — no need to open Settings. Keyboard: `C` =
+  subtitle, `T` = translator. The **⚙ Settings** button now opens a **popup** over the page
+  (web) like the app's dialog, with a clear "✕ Close — Band karo" button; clicking outside
+  the popup or pressing Esc also closes it.

@@ -79,6 +79,11 @@ footer b{color:var(--text)}
 .set-row select{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 11px;font-size:13px}
 #settingsPanel .panel{border-top:0;padding:0;background:transparent}
 #settingsPanel .panel.show{display:block}
+/* ⚙ Settings = popup (page ke upar khulta hai, neeche nahi ghusta) */
+#settingsPanel{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.78);padding:16px;overflow-y:auto;border-top:0}
+#settingsPanel.show{display:block}
+.settings-box{background:var(--card);border:1px solid var(--border);border-radius:20px;max-width:880px;margin:0 auto;padding:20px;max-height:calc(100dvh - 32px);overflow-y:auto;box-shadow:0 24px 70px rgba(0,0,0,.65)}
+@media(max-width:640px){#settingsPanel{padding:8px}.settings-box{padding:14px;max-height:calc(100dvh - 16px);border-radius:16px}}
 .panel h2{font-size:16px;margin-bottom:4px}
 .panel p{color:var(--muted);font-size:12px;margin-bottom:12px;line-height:1.6}
 .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px 22px}
@@ -131,7 +136,7 @@ footer b{color:var(--text)}
 .bufbar{height:5px;background:#232b47}
 .bufbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff2e3a,#ffb020,#2ecc71);transition:width .5s}
 .note{color:var(--muted);font-size:12px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;place-items:center;z-index:200;padding:18px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;place-items:center;z-index:400;padding:18px}
 .modal.show{display:grid}
 .modal .box{background:var(--card);border:1px solid var(--border);border-radius:20px;max-width:420px;width:100%;padding:26px;text-align:center}
 .modal .box h2{font-size:22px;margin-bottom:10px}
@@ -152,7 +157,15 @@ footer b{color:var(--text)}
 .overlay .row{display:flex;align-items:center;gap:4px}
 .obtn{background:transparent;border:0;color:#fff;font-size:20px;width:44px;height:44px;border-radius:50%;cursor:pointer;display:grid;place-items:center;flex:0 0 auto}
 .obtn:hover{background:rgba(255,255,255,.16)}
-.obtn.small{font-size:15px;font-weight:800;width:auto;padding:0 12px;border-radius:999px}
+.obtn.small{font-size:15px;font-weight:800;width:auto;padding:0 12px;border-radius:999px;white-space:nowrap}
+.obtn.on{box-shadow:inset 0 -3px 0 var(--red2);background:rgba(255,255,255,.14)}
+.trpop{width:min(300px,calc(100% - 24px));padding:14px;color:#eee}
+.trpop p{color:#c9d2e8;font-size:12px;line-height:1.55;margin:2px 2px 10px}
+.trpop label{display:block;color:#c9d2e8;font-size:12px;font-weight:800;margin:10px 2px 5px}
+.trpop select{width:100%;background:#232b47;border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:10px;padding:9px 10px;font-size:14px}
+.trpop .tbtn{display:flex;width:100%;justify-content:space-between;gap:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:14px;font-weight:700;padding:11px 12px;border-radius:11px;cursor:pointer;text-align:left;margin-top:8px}
+.trpop .tbtn:hover{background:rgba(255,255,255,.14)}
+.trpop .tbtn .st{color:#ffb020;font-weight:900;white-space:nowrap}
 .overlay input[type=range]{width:84px;accent-color:#fff;cursor:pointer}
 .overlay .time{color:#fff;font-size:13px;font-weight:600;margin:0 8px;white-space:nowrap}
 .overlay .sp{flex:1}
@@ -165,7 +178,9 @@ footer b{color:var(--text)}
 .qpop button .tick{color:var(--red2)}
 .progressline{height:3px;background:rgba(255,255,255,.28);border-radius:99px;margin:0 4px 8px;overflow:hidden}
 .progressline i{display:block;height:100%;background:var(--red2);width:100%}
-@media(max-width:640px){.overlay input[type=range]{display:none}.overlay .time{display:none}}
+@media(max-width:640px){.overlay input[type=range]{display:none}.overlay .time{display:none}
+.overlay .row{gap:2px}.obtn{width:38px;height:42px;font-size:18px}.obtn.small{padding:0 8px;font-size:13px}
+#ovPip{display:none}.obtn .lbl-long{display:none}}
 
 @media(max-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}main{padding:10px}.logo{font-size:19px}.stage{max-height:none}}
 </style>
@@ -235,6 +250,16 @@ footer b{color:var(--text)}
         <div class="topbar"><span class="livepill">● LIVE</span><h2 id="ovTitle">Free Live TV</h2></div>
         <div class="qpop" id="qPop"><h3>Quality</h3><div id="qPopList"></div></div>
         <div class="qpop" id="aPop" style="right:118px"><h3>Screen / Aspect ratio</h3><div id="aPopList"></div></div>
+        <div class="qpop trpop" id="trPop" role="dialog" aria-label="Translator settings">
+          <h3>🌐 Translator — bhasha badlo</h3>
+          <p>Neeche likha hua (subtitle) dusri bhasha me dikhega. Channel ke subtitle hon to wahi se, warna mic se sun kar.</p>
+          <button class="tbtn" id="trPopCc"><span>Subtitle (CC)</span><span class="st" id="trPopCcSt">OFF</span></button>
+          <button class="tbtn" id="trPopVoice"><span>Translated awaaz (voice)</span><span class="st" id="trPopVoiceSt">OFF</span></button>
+          <label for="trPopSrc">Channel ki bhasha</label>
+          <select id="trPopSrc"></select>
+          <label for="trPopDst">Kis bhasha me chahiye?</label>
+          <select id="trPopDst"></select>
+        </div>
         <div class="botbar">
           <div class="progressline"><i></i></div>
           <div class="row">
@@ -245,6 +270,8 @@ footer b{color:var(--text)}
             <input type="range" id="ovVol" min="0" max="200" value="100" title="Volume (up to 200%)">
             <span class="time" id="ovTime">LIVE</span>
             <span class="sp"></span>
+            <button class="obtn small" id="ovCC" title="Subtitle (CC) ON/OFF" aria-label="Subtitle CC on off">CC<span class="lbl-long">&nbsp;Subtitle</span></button>
+            <button class="obtn small" id="ovTranslate" title="Translator — bhasha badlo" aria-label="Translator">🌐<span class="lbl-long">&nbsp;Translate</span></button>
             <button class="obtn small" id="ovAspect" title="Aspect ratio">Fit</button>
             <button class="obtn small" id="ovQuality" title="Quality">Auto</button>
             <button class="obtn" id="ovPip" title="Mini player">▣</button>
@@ -268,13 +295,14 @@ footer b{color:var(--text)}
       <button class="cbtn" id="nextBtn" title="Next channel">Next ⏭</button>
       <span class="note" style="font-weight:800">Quality</span><div class="qmenu" id="qMenu"></div>
       <span style="flex:1"></span>
-      <span class="note">Baaki sab ⚙ Settings me hai (upar)</span>
+      <span class="note">Baaki sab ⚙ Settings me hai (upar) — click karte hi popup khulega</span>
     </div>
     <div class="panel" id="settingsPanel">
+     <div class="settings-box" role="dialog" aria-modal="true" aria-label="Settings">
       <div class="settings-head">
-        <h2>⚙ Settings</h2>
+        <h2>⚙ Settings — sab settings yahan</h2>
         <span class="note">Jo bhi badloge, is device par save ho jayega. Agli baar page khulega to wahi settings milegi; save na ho to default chalega.</span>
-        <button class="cbtn" id="settingsClose">✕ Close</button>
+        <button class="cbtn" id="settingsClose">✕ Close — Band karo</button>
       </div>
       <div class="set-sec">
         <h3>▶ Playback &amp; Screen</h3>
@@ -379,6 +407,7 @@ footer b{color:var(--text)}
           <span class="note">Favorites aur channel history bachegi, sirf settings default ho jayegi.</span>
         </div>
       </div>
+     </div>
     </div>
   </div>
   <div class="adultbar" id="adultBar"><span>🔞 <b>18+ section is open.</b> Adults only. It locks again when you reload or tap Lock.</span><span style="flex:1"></span><button class="cbtn" id="adultLock">🔒 Lock 18+</button></div>
@@ -697,15 +726,19 @@ function toggleSettings(force){
   const open=force!==undefined?force:!$('settingsPanel').classList.contains('show');
   $('settingsPanel').classList.toggle('show',open);
   $('settingsBtn').classList.toggle('on',open);
-  if(open)$('settingsPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+  document.body.style.overflow=open?'hidden':'';
+  if(open){$('settingsPanel').scrollTop=0;$('settingsClose').focus();}
 }
-$('settingsBtn').onclick=()=>toggleSettings();
+$('settingsBtn').onclick=()=>toggleSettings(true);
 $('settingsClose').onclick=()=>toggleSettings(false);
+/* Popup ke bahar (kaale hisse par) click = band */
+$('settingsPanel').addEventListener('click',e=>{if(e.target.id==='settingsPanel')toggleSettings(false)});
 $('resetSettings').onclick=()=>{
   try{localStorage.removeItem('fltv_settings');localStorage.removeItem('fltv_quality')}catch(e){}
   location.reload();
 };
 async function toggleFullscreen(){
+  if($('settingsPanel').classList.contains('show'))toggleSettings(false);
   try{
     if(document.fullscreenElement){await document.exitFullscreen();return}
     const st=$('stage');
@@ -884,7 +917,10 @@ setInterval(updateStats,1000);
 $('sortSel').onchange=()=>{settings.sort=$('sortSel').value;saveSettings();apply()};
 $('hdToggle').onclick=()=>{hdOnly=!hdOnly;settings.hdOnly=hdOnly;saveSettings();$('hdToggle').classList.toggle('on',hdOnly);apply()};
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){toggleSettings(false);$('trPop').classList.remove('show');$('qPop').classList.remove('show');$('aPop').classList.remove('show');return}
   if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key==='c'||e.key==='C'){$('ovCC').click();showOverlay()}
+  if(e.key==='t'||e.key==='T'){$('ovTranslate').click()}
   if(e.key==='ArrowRight')stepChannel(1);
   if(e.key==='ArrowLeft')stepChannel(-1);
   if(e.key==='f'||e.key==='F')$('fsBtn').click();
@@ -960,7 +996,7 @@ let ovTimer=null;
 function showOverlay(sticky){
   $('overlay').classList.add('show');
   clearTimeout(ovTimer);
-  if(!sticky)ovTimer=setTimeout(()=>{if(!video.paused){$('overlay').classList.remove('show');$('qPop').classList.remove('show');$('aPop').classList.remove('show')}},3000);
+  if(!sticky)ovTimer=setTimeout(()=>{if(!video.paused){$('overlay').classList.remove('show');$('qPop').classList.remove('show');$('aPop').classList.remove('show');$('trPop').classList.remove('show')}},3000);
 }
 function syncOv(){
   $('ovPlay').textContent=video.paused?'▶':'⏸';
@@ -968,6 +1004,8 @@ function syncOv(){
   $('ovVol').value=video.muted?0:Math.round(settings.masterVol);
   $('ovTitle').textContent=current?current.name:'Free Live TV';
   $('ovQuality').textContent=chosenQ==='auto'?'Auto':chosenQ+'p';
+  $('ovCC').classList.toggle('on',!!settings.trOn);
+  $('ovTranslate').classList.toggle('on',!!settings.trOn);
   const t=video.currentTime||0;
   $('ovTime').textContent='● LIVE'+(video.videoHeight?' · '+video.videoHeight+'p':'');
 }
@@ -997,7 +1035,11 @@ $('ovPrev').onclick=()=>{stepChannel(-1);showOverlay()};
 $('ovNext').onclick=()=>{stepChannel(1);showOverlay()};
 $('ovMute').onclick=()=>{video.muted=!video.muted;settings.muted=video.muted;saveSettings();syncOv();showOverlay()};
 $('ovVol').oninput=e=>{setMasterVolume(+e.target.value);showOverlay(true)};
-$('ovQuality').onclick=e=>{e.stopPropagation();buildQPop();$('aPop').classList.remove('show');$('qPop').classList.toggle('show');showOverlay(true)};
+$('ovQuality').onclick=e=>{e.stopPropagation();buildQPop();$('aPop').classList.remove('show');$('trPop').classList.remove('show');$('qPop').classList.toggle('show');showOverlay(true)};
+$('ovCC').onclick=e=>{e.stopPropagation();setTranslatorOn(!settings.trOn);
+  setStatus(settings.trOn?'✅ <b>Subtitle (CC) ON</b> — neeche likha hua dikhega. Bhasha badalni ho to 🌐 Translate dabao.':'Subtitle (CC) OFF kar diya.');
+  syncOv();showOverlay(true)};
+$('ovTranslate').onclick=e=>{e.stopPropagation();buildTrPop();$('qPop').classList.remove('show');$('aPop').classList.remove('show');$('trPop').classList.toggle('show');showOverlay(true)};
 function buildAPop(){
   const list=$('aPopList');list.innerHTML='';
   ASPECTS.forEach(([val,label,sub])=>{
@@ -1008,10 +1050,10 @@ function buildAPop(){
     list.appendChild(b);
   });
 }
-$('ovAspect').onclick=e=>{e.stopPropagation();buildAPop();$('qPop').classList.remove('show');$('aPop').classList.toggle('show');showOverlay(true)};
+$('ovAspect').onclick=e=>{e.stopPropagation();buildAPop();$('qPop').classList.remove('show');$('trPop').classList.remove('show');$('aPop').classList.toggle('show');showOverlay(true)};
 $('ovPip').onclick=()=>$('pipBtn').click();
 $('ovFull').onclick=()=>$('fsBtn').click();
-document.addEventListener('click',e=>{if(!$('qPop').contains(e.target)&&e.target.id!=='ovQuality')$('qPop').classList.remove('show');if(!$('aPop').contains(e.target)&&e.target.id!=='ovAspect')$('aPop').classList.remove('show')});
+document.addEventListener('click',e=>{if(!$('qPop').contains(e.target)&&e.target.id!=='ovQuality')$('qPop').classList.remove('show');if(!$('aPop').contains(e.target)&&e.target.id!=='ovAspect')$('aPop').classList.remove('show');if(!$('trPop').contains(e.target)&&!$('ovTranslate').contains(e.target))$('trPop').classList.remove('show')});
 setInterval(syncOv,1000);syncOv();showOverlay(true);
 document.addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
@@ -1058,7 +1100,7 @@ setTimeout(()=>$('gestureHint').classList.add('hide'),6000);
 let gStart=null,gMoved=false,gSuppressClickUntil=0;
 stageEl.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse')return;
-  if(e.target.closest('.overlay .botbar,.qpop,button,input'))return;
+  if(e.target.closest('.overlay .botbar,.qpop,button,input,select'))return;
   const r=stageEl.getBoundingClientRect();
   gStart={id:e.pointerId,x:e.clientX,y:e.clientY,h:r.height||1,
           side:(e.clientX-r.left)<r.width/2?'brightness':'volume',
@@ -1229,7 +1271,7 @@ function startRecognition(){
     trRec.onerror=e=>{
       if(e.error==='not-allowed'||e.error==='service-not-allowed'){
         trSetStatus('<b>Mic ki permission nahi mili.</b> Browser me mic allow karo — recognition mic se sunta hai, speaker paas rakho.');
-        stopTranslator(false);
+        settings.trOn=false;saveSettings();stopTranslator(false);syncTrUi();
       }
     };
     trRec.onend=()=>{ if(trRunning&&settings.trOn){ try{trRec.start()}catch(e){} } };
@@ -1263,10 +1305,30 @@ function syncTrUi(){
   $('trRate').value=settings.trRate;$('vTrRate').textContent=((settings.trRate||100)/100).toFixed(1)+'x';
   $('trVol').value=settings.trVol;$('vTrVol').textContent=settings.trVol+'%';
   $('settingsBtn').classList.toggle('on',$('settingsPanel').classList.contains('show'));
+  $('ovCC').classList.toggle('on',!!settings.trOn);
+  $('ovTranslate').classList.toggle('on',!!settings.trOn);
+  $('trPopCcSt').textContent=settings.trOn?'ON ●':'OFF';
+  $('trPopVoiceSt').textContent=settings.trVoice?'ON ●':'OFF';
+  if($('trPopSrc').options.length){$('trPopSrc').value=settings.trSrc;$('trPopDst').value=settings.trDst;}
 }
+function setTranslatorOn(on){
+  settings.trOn=!!on;saveSettings();syncTrUi();
+  if(settings.trOn)startTranslator();else stopTranslator();
+}
+function buildTrPop(){
+  if(!$('trPopSrc').options.length){
+    $('trPopSrc').innerHTML=$('trSrc').innerHTML;
+    $('trPopDst').innerHTML=$('trDst').innerHTML;
+  }
+  syncTrUi();
+}
+$('trPopCc').onclick=e=>{e.stopPropagation();setTranslatorOn(!settings.trOn);showOverlay(true)};
+$('trPopVoice').onclick=e=>{e.stopPropagation();$('trVoice').checked=!settings.trVoice;
+  $('trVoice').dispatchEvent(new Event('change'));syncTrUi();showOverlay(true)};
+$('trPopSrc').onchange=e=>{$('trSrc').value=e.target.value;$('trSrc').dispatchEvent(new Event('change'));syncTrUi();showOverlay(true)};
+$('trPopDst').onchange=e=>{$('trDst').value=e.target.value;$('trDst').dispatchEvent(new Event('change'));syncTrUi();showOverlay(true)};
 
-$('trOn').onchange=e=>{settings.trOn=e.target.checked;saveSettings();syncTrUi();
-  if(settings.trOn)startTranslator();else stopTranslator();};
+$('trOn').onchange=e=>setTranslatorOn(e.target.checked);
 $('trVoice').onchange=e=>{settings.trVoice=e.target.checked;saveSettings();
   if(!settings.trVoice&&'speechSynthesis' in window){speechSynthesis.cancel();
     if(trDuckPrev!==null){setMasterVolume(trDuckPrev);trDuckPrev=null;}}};

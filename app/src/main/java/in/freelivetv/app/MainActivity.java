@@ -139,7 +139,7 @@ public class MainActivity extends Activity {
     FrameLayout playerBox; LinearLayout headerBar, nowBar; View statusBar;
     HorizontalScrollView qualityScroll, ctlScroll;
     Button settingsBtn;
-    Button ovAspectBtn, aspectBtn;
+    Button ovAspectBtn, aspectBtn, ovCcBtn, ovTrBtn, ovQualityBtn;
     int sourceIdx = 0;
     boolean autoStartPending = true;
     String autoLocationLabel = "";
@@ -434,18 +434,33 @@ public class MainActivity extends Activity {
         overlayBar.addView(ovPrev);
         Button ovNext = ovBtn("⏭"); ovNext.setOnClickListener(v -> stepChannel(1));
         overlayBar.addView(ovNext);
-        TextView ovLive = tv(" ● LIVE", 12, Color.WHITE, true);
-        overlayBar.addView(ovLive);
         View ovSp = new View(this);
         overlayBar.addView(ovSp, new LinearLayout.LayoutParams(0, 1, 1));
+        // Saaf labels: CC = Subtitle on/off, 🌐 = Translator (bhasha badlo)
+        ovCcBtn = ovBtn("CC");
+        ovCcBtn.setTextSize(14); ovCcBtn.setMinWidth(dp(42)); ovCcBtn.setMinimumWidth(dp(42));
+        ovCcBtn.setContentDescription("Subtitle CC on off");
+        ovCcBtn.setOnClickListener(v -> {
+            if (trOn) { stopTranslator(null); Toast.makeText(this, "Subtitle (CC) OFF", Toast.LENGTH_SHORT).show(); }
+            else { startTranslator(null); if (trOn) Toast.makeText(this, "Subtitle (CC) ON — neeche likha hua dikhega", Toast.LENGTH_LONG).show(); }
+            scheduleOverlayHide();
+        });
+        overlayBar.addView(ovCcBtn);
+        ovTrBtn = ovBtn("🌐 " + langName(trDst));
+        ovTrBtn.setTextSize(12); ovTrBtn.setMinWidth(dp(64)); ovTrBtn.setMinimumWidth(dp(64));
+        ovTrBtn.setContentDescription("Translator bhasha badlo");
+        ovTrBtn.setOnClickListener(v -> { showTranslateSettings(null); scheduleOverlayHide(); });
+        overlayBar.addView(ovTrBtn);
         ovAspectBtn = ovBtn(aspectLabel());
-        ovAspectBtn.setTextSize(13);
+        ovAspectBtn.setTextSize(12); ovAspectBtn.setMinWidth(dp(40)); ovAspectBtn.setMinimumWidth(dp(40));
         ovAspectBtn.setOnClickListener(v -> showAspectMenu());
         overlayBar.addView(ovAspectBtn);
-        Button ovQ = ovBtn("Quality");
-        ovQ.setTextSize(13);
-        ovQ.setOnClickListener(v -> showQualityMenu());
-        overlayBar.addView(ovQ);
+        ovQualityBtn = ovBtn(chosenQuality.equals("auto") ? "Auto" : chosenQuality + "p");
+        ovQualityBtn.setTextSize(12); ovQualityBtn.setMinWidth(dp(48)); ovQualityBtn.setMinimumWidth(dp(48));
+        ovQualityBtn.setContentDescription("Quality");
+        ovQualityBtn.setOnClickListener(v -> showQualityMenu());
+        overlayBar.addView(ovQualityBtn);
+        syncTrButtons();
         Button ovFs = ovBtn("⛶"); ovFs.setOnClickListener(v -> toggleFullscreen());
         overlayBar.addView(ovFs);
         playerBox.addView(overlayBar, new FrameLayout.LayoutParams(
@@ -735,7 +750,7 @@ public class MainActivity extends Activity {
         });
         Button seekBtn = settingRow(box, "⏪ Double-tap seek: " + seekSec + "s");
         seekBtn.setOnClickListener(v -> showSeekSettings(seekBtn));
-        Button trBtn = settingRow(box, trOn ? "🌐 Live Translate ●" : "🌐 Live Translate");
+        Button trBtn = settingRow(box, trOn ? "🌐 Translator (Subtitle + Voice) ●" : "🌐 Translator (Subtitle + Voice)");
         if (trOn) trBtn.setTextColor(GOLD);
         trBtn.setOnClickListener(v -> showTranslateSettings(trBtn));
         Button sleepBtn = settingRow(box, "😴 Sleep: " + (SLEEP_MINS[sleepIdx] == 0 ? "Off" : SLEEP_MINS[sleepIdx] + " min"));
@@ -779,9 +794,9 @@ public class MainActivity extends Activity {
         resetBtn.setOnClickListener(v -> resetSettings());
 
         new AlertDialog.Builder(this)
-                .setTitle("⚙ Settings")
+                .setTitle("⚙ Settings — sab settings yahan")
                 .setView(scroll)
-                .setPositiveButton("Done", null)
+                .setPositiveButton("✓ Done — Band karo", null)
                 .show();
     }
 
@@ -801,7 +816,7 @@ public class MainActivity extends Activity {
         cat = "All"; aspectMode = "fit"; seekSec = 10;
         trSrc = "en"; trDst = "hi"; trVoice = false;
         applyBrightness(); applyClarity(); scheduleSleep(); applyAudio(); applyAspect();
-        buildQualityRow();
+        buildQualityRow(); syncTrButtons();
         if (ovAspectBtn != null) ovAspectBtn.setText(aspectLabel());
         if (favToggleBtn != null) favToggleBtn.setTextColor(TEXT);
         if (srcSpinner != null) srcSpinner.setSelection(sourceIdx);
@@ -897,14 +912,25 @@ public class MainActivity extends Activity {
         return code;
     }
 
+    void syncTrButtons() {
+        if (ovCcBtn != null) {
+            ovCcBtn.setText(trOn ? "CC ●" : "CC");
+            ovCcBtn.setTextColor(trOn ? GOLD : Color.WHITE);
+        }
+        if (ovTrBtn != null) {
+            ovTrBtn.setText("🌐 " + langName(trDst) + (trOn ? " ●" : ""));
+            ovTrBtn.setTextColor(trOn ? GOLD : Color.WHITE);
+        }
+    }
+
     void showTranslateSettings(Button btn) {
         String[] opts = {
-            (trOn ? "🟢 Captions ON — band karo" : "⚪ Captions ON karo"),
-            (trVoice ? "🔊 Translated voice: ON" : "🔇 Translated voice: OFF"),
-            "Channel language: " + langName(trSrc),
-            "Translate to: " + langName(trDst)
+            (trOn ? "🟢 Subtitle (CC): ON — band karo" : "⚪ Subtitle (CC): ON karo"),
+            (trVoice ? "🔊 Translated awaaz (voice): ON" : "🔇 Translated awaaz (voice): OFF"),
+            "Channel ki bhasha: " + langName(trSrc),
+            "Kis bhasha me chahiye: " + langName(trDst)
         };
-        new AlertDialog.Builder(this).setTitle("🌐 Live Translator")
+        new AlertDialog.Builder(this).setTitle("🌐 Translator — Subtitle + Voice")
             .setMessage("Caption mic se sun kar banega — speaker paas rakho, headphones par kaam nahi karega. "
                     + "Har channel/language par support nahi hota; jahan nahi hoga wahan saaf message aayega.")
             .setItems(opts, (d, w) -> {
@@ -919,11 +945,12 @@ public class MainActivity extends Activity {
                     boolean src = w == 2;
                     String[] names = new String[TR_LANGS.length];
                     for (int i = 0; i < TR_LANGS.length; i++) names[i] = TR_LANGS[i][0];
-                    new AlertDialog.Builder(this).setTitle(src ? "Channel language" : "Translate to")
+                    new AlertDialog.Builder(this).setTitle(src ? "Channel ki bhasha" : "Kis bhasha me chahiye?")
                         .setItems(names, (d2, w2) -> {
                             if (src) { trSrc = TR_LANGS[w2][1]; prefs.edit().putString("trSrc", trSrc).apply(); }
                             else { trDst = TR_LANGS[w2][1]; prefs.edit().putString("trDst", trDst).apply(); }
                             trLastText = "";
+                            syncTrButtons();
                             if (trOn) { stopTranslator(btn); startTranslator(btn); }
                         }).show();
                 }
@@ -941,8 +968,8 @@ public class MainActivity extends Activity {
             return;
         }
         trOn = true; trLastText = "";
-        btn.setText("🌐 Live Translate ●");
-        btn.setTextColor(GOLD);
+        if (btn != null) { btn.setText("🌐 Translator (Subtitle + Voice) ●"); btn.setTextColor(GOLD); }
+        syncTrButtons();
         if (tts == null) {
             tts = new TextToSpeech(this, st -> { ttsReady = st == TextToSpeech.SUCCESS; });
         }
@@ -959,7 +986,8 @@ public class MainActivity extends Activity {
         if (tts != null) tts.stop();
         unduck();
         if (captionTv != null) captionTv.setVisibility(View.GONE);
-        if (btn != null) { btn.setText("🌐 Live Translate"); btn.setTextColor(TEXT); }
+        if (btn != null) { btn.setText("🌐 Translator (Subtitle + Voice)"); btn.setTextColor(TEXT); }
+        syncTrButtons();
     }
 
     void startRecognition() {
@@ -977,6 +1005,7 @@ public class MainActivity extends Activity {
                     if (err == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                         Toast.makeText(MainActivity.this, "Mic permission nahi mili", Toast.LENGTH_LONG).show();
                         trOn = false;
+                        syncTrButtons();
                         if (captionTv != null) captionTv.setVisibility(View.GONE);
                         return;
                     }
@@ -1377,6 +1406,8 @@ public class MainActivity extends Activity {
     }
 
     void buildQualityRow() {
+        if (ovQualityBtn != null)
+            ovQualityBtn.setText(chosenQuality.equals("auto") ? "Auto" : chosenQuality + "p");
         if (qualityRow == null) return;
         qualityRow.removeAllViews();
         String[] labels = {"Auto", "1080p", "720p", "480p", "360p"};
