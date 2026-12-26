@@ -141,6 +141,9 @@ public class MainActivity extends Activity {
     Button settingsBtn;
     Button ovAspectBtn, aspectBtn;
     int sourceIdx = 0;
+    boolean autoStartPending = true;
+    String autoLocationLabel = "";
+    Spinner srcSpinner;
     String aspectMode = "fit";
     int videoW = 0, videoH = 0;
     final String[][] ASPECTS = {{"fit","Fit","Poora video, kaale kinare"},{"fill","Fill","Screen bhare, kinare kate"},
@@ -190,6 +193,69 @@ public class MainActivity extends Activity {
 
     static int clamp(int v, int lo, int hi) { return Math.max(lo, Math.min(hi, v)); }
 
+    /** Location bina permission maange: device timezone + phone region/language se. */
+    int detectLocationSourceIdx() {
+        String tz = java.util.TimeZone.getDefault().getID();
+        java.util.Map<String, String> tzSrc = new java.util.HashMap<>();
+        tzSrc.put("Asia/Kolkata", "countries/in"); tzSrc.put("Asia/Calcutta", "countries/in");
+        tzSrc.put("Asia/Karachi", "countries/pk"); tzSrc.put("Asia/Dhaka", "countries/bd");
+        tzSrc.put("Asia/Kathmandu", "countries/np"); tzSrc.put("Asia/Colombo", "countries/lk");
+        tzSrc.put("Asia/Dubai", "countries/ae"); tzSrc.put("Europe/London", "countries/gb");
+        tzSrc.put("Asia/Tokyo", "countries/jp"); tzSrc.put("Asia/Seoul", "countries/kr");
+        tzSrc.put("Asia/Shanghai", "countries/cn"); tzSrc.put("Europe/Moscow", "countries/ru");
+        tzSrc.put("Europe/Berlin", "countries/de"); tzSrc.put("Europe/Paris", "countries/fr");
+        tzSrc.put("Europe/Madrid", "countries/es"); tzSrc.put("Europe/Rome", "countries/it");
+        tzSrc.put("Europe/Istanbul", "countries/tr"); tzSrc.put("Asia/Riyadh", "countries/sa");
+        tzSrc.put("America/Mexico_City", "countries/mx"); tzSrc.put("America/Sao_Paulo", "countries/br");
+        String src = tzSrc.get(tz);
+        if (src == null && tz.startsWith("Australia/")) src = "countries/au";
+        if (src == null && (tz.startsWith("America/Toronto") || tz.startsWith("America/Vancouver")
+                || tz.startsWith("America/Winnipeg") || tz.startsWith("America/Montreal"))) src = "countries/ca";
+        if (src == null && tz.startsWith("America/")) src = "countries/us";
+        if (src == null) {
+            String country = Locale.getDefault().getCountry();
+            java.util.Map<String, String> regSrc = new java.util.HashMap<>();
+            regSrc.put("IN", "countries/in"); regSrc.put("PK", "countries/pk");
+            regSrc.put("BD", "countries/bd"); regSrc.put("NP", "countries/np");
+            regSrc.put("LK", "countries/lk"); regSrc.put("AE", "countries/ae");
+            regSrc.put("GB", "countries/gb"); regSrc.put("US", "countries/us");
+            regSrc.put("CA", "countries/ca"); regSrc.put("AU", "countries/au");
+            regSrc.put("DE", "countries/de"); regSrc.put("FR", "countries/fr");
+            regSrc.put("ES", "countries/es"); regSrc.put("IT", "countries/it");
+            regSrc.put("JP", "countries/jp"); regSrc.put("KR", "countries/kr");
+            regSrc.put("CN", "countries/cn"); regSrc.put("RU", "countries/ru");
+            regSrc.put("BR", "countries/br"); regSrc.put("MX", "countries/mx");
+            regSrc.put("TR", "countries/tr"); regSrc.put("SA", "countries/sa");
+            src = regSrc.get(country);
+        }
+        if (src == null) src = "index"; // International — All World
+        for (int i = 0; i < SOURCES.length; i++) if (SOURCES[i][1].equals(src)) return i;
+        return 0;
+    }
+
+    /** Random news channel — har baar dynamic, fixed nahi. Pichla wala dobara nahi (pool bada ho to). */
+    Channel pickRandomNews() {
+        if (all.isEmpty()) return null;
+        java.util.List<Channel> pool = new ArrayList<>();
+        for (Channel c : all) if (c.cat != null && c.cat.toLowerCase().contains("news")) pool.add(c);
+        if (pool.isEmpty()) pool.addAll(all);
+        java.util.List<Channel> working = new ArrayList<>();
+        for (Channel c : pool) if (workingUrls.contains(c.url)) working.add(c);
+        if (!working.isEmpty()) pool = working;
+        else {
+            java.util.List<Channel> alive = new ArrayList<>();
+            for (Channel c : pool) if (!deadUrls.contains(c.url)) alive.add(c);
+            if (!alive.isEmpty()) pool = alive;
+        }
+        String lastUrl = prefs != null ? prefs.getString("lastUrl", "") : "";
+        if (pool.size() > 1 && lastUrl != null && !lastUrl.isEmpty()) {
+            java.util.List<Channel> rest = new ArrayList<>();
+            for (Channel c : pool) if (!c.url.equals(lastUrl)) rest.add(c);
+            if (!rest.isEmpty()) pool = rest;
+        }
+        return pool.get(new java.util.Random().nextInt(pool.size()));
+    }
+
     GradientDrawable bg(int color, int radius, int stroke) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color); g.setCornerRadius(dp(radius));
@@ -227,7 +293,14 @@ public class MainActivity extends Activity {
         hdOnly = prefs.getBoolean("hdOnly", false);
         sortAz = prefs.getBoolean("sortAz", false);
         favOnly = prefs.getBoolean("favOnly", false);
-        sourceIdx = clamp(prefs.getInt("sourceIdx", 0), 0, SOURCES.length - 1);
+        if (prefs.contains("sourceIdx")) {
+            sourceIdx = clamp(prefs.getInt("sourceIdx", 0), 0, SOURCES.length - 1);
+        } else {
+            // Pehli baar: location (timezone + phone language/region) ke hisaab se source
+            sourceIdx = detectLocationSourceIdx();
+            prefs.edit().putInt("sourceIdx", sourceIdx).apply();
+        }
+        autoLocationLabel = SOURCES[sourceIdx][0];
         cat = prefs.getString("cat", "All");
         volumePercent = clamp(prefs.getInt("volumePercent", -1), -1, 200);
         buildUi();
@@ -451,8 +524,8 @@ public class MainActivity extends Activity {
         now.setPadding(dp(14), dp(8), dp(10), dp(8));
         LinearLayout nowTexts = new LinearLayout(this);
         nowTexts.setOrientation(LinearLayout.VERTICAL);
-        nowName = tv("Pick a channel below 👇", 16, TEXT, true);
-        nowMeta = tv("Free-to-air live streams · No sign-up", 12, MUTED, false);
+        nowName = tv("📍 Location ke hisaab se news channel chala raha hoon…", 16, TEXT, true);
+        nowMeta = tv("Random news channel apne aap chalega · Free-to-air live streams", 12, MUTED, false);
         nowTexts.addView(nowName); nowTexts.addView(nowMeta);
         now.addView(nowTexts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         favBtn = smallBtn("★");
@@ -517,7 +590,7 @@ public class MainActivity extends Activity {
             public void onTextChanged(CharSequence s, int a, int b, int c) { apply(); }
             public void afterTextChanged(Editable s) {}
         });
-        Spinner src = new Spinner(this);
+        Spinner src = new Spinner(this); srcSpinner = src;
         List<String> names = new ArrayList<>();
         for (String[] s : SOURCES) names.add(s[0]);
         ArrayAdapter<String> sa = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
@@ -723,13 +796,16 @@ public class MainActivity extends Activity {
                 .apply();
         audioPreset = 0; clarityIdx = 0; sleepIdx = 0; brightIdx = 0;
         chosenQuality = "auto"; hdOnly = false; sortAz = false; favOnly = false;
-        sourceIdx = 0; cat = "All"; aspectMode = "fit"; seekSec = 10;
+        sourceIdx = detectLocationSourceIdx();
+        autoLocationLabel = SOURCES[sourceIdx][0];
+        cat = "All"; aspectMode = "fit"; seekSec = 10;
         trSrc = "en"; trDst = "hi"; trVoice = false;
         applyBrightness(); applyClarity(); scheduleSleep(); applyAudio(); applyAspect();
         buildQualityRow();
         if (ovAspectBtn != null) ovAspectBtn.setText(aspectLabel());
         if (favToggleBtn != null) favToggleBtn.setTextColor(TEXT);
-        load(SOURCES[0][1]);
+        if (srcSpinner != null) srcSpinner.setSelection(sourceIdx);
+        load(SOURCES[sourceIdx][1]);
         Toast.makeText(this, "Settings default ho gayi", Toast.LENGTH_LONG).show();
     }
 
@@ -1156,6 +1232,7 @@ public class MainActivity extends Activity {
 
     void play(Channel c) {
         current = c;
+        if (prefs != null && c != null) prefs.edit().putString("lastUrl", c.url).apply();
         nowName.setText(c.name);
         if (ovTitle != null) ovTitle.setText("  " + c.name);
         if (ovPlayBtn != null) ovPlayBtn.setText("⏸");
@@ -1496,9 +1573,27 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     all.clear(); all.addAll(parsed);
                     buildChips(); apply();
+                    if (autoStartPending && !adultMode && current == null) {
+                        autoStartPending = false;
+                        Channel pick = pickRandomNews();
+                        if (pick != null) {
+                            status.setText("📍 Location: " + autoLocationLabel
+                                    + " · Random news channel chal raha hai: " + pick.name
+                                    + " — har baar alag aayega, fixed nahi.");
+                            play(pick);
+                        } else {
+                            nowName.setText("Pick a channel below 👇");
+                            nowMeta.setText("Free-to-air live streams · No sign-up");
+                        }
+                    }
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> countTv.setText("Could not load channels. Check internet and reopen the app."));
+                runOnUiThread(() -> {
+                    countTv.setText("Could not load channels. Check internet and reopen the app.");
+                    if (autoStartPending) { autoStartPending = false;
+                        nowName.setText("Pick a channel below 👇");
+                        nowMeta.setText("Internet check karke app dobara kholo"); }
+                });
             }
         });
     }

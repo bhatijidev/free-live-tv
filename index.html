@@ -256,7 +256,7 @@ footer b{color:var(--text)}
     <div class="bufbar" title="Buffer health"><i id="bufFill"></i></div>
     <div class="now">
       <img id="nowLogo" alt="" style="display:none">
-      <div><h1 id="nowName">Pick a channel below 👇</h1><p id="nowMeta">Free-to-air live streams · No sign-up · Works on phone &amp; TV browser</p></div>
+      <div><h1 id="nowName">📍 Location ke hisaab se news channel chala raha hoon…</h1><p id="nowMeta">Random news channel apne aap chalega · Free-to-air live streams · No sign-up</p></div>
       <div class="sp"></div>
       <button class="fav-btn" id="nowFav" title="Add to favorites">★</button>
       <button class="btn" id="pipBtn">Mini player</button>
@@ -465,6 +465,7 @@ async function load(src){
     buildChips();apply();
   }catch(e){
     countEl.textContent='';
+    if(!current){$('nowName').textContent='Pick a channel below 👇';$('nowMeta').textContent='Internet check karke page refresh karo';}
     showEmpty('Could not load the channel list. Check your internet and refresh.');
   }
 }
@@ -522,8 +523,9 @@ function buildAttempts(c){
   direct.forEach(u=>proxyUrls(u).forEach(pu=>proxied.push(pu)));
   return [...direct,...proxied];
 }
-function play(c,scroll){
-  current=c;
+let autoStart=false;
+function play(c,scroll,auto){
+  current=c;autoStart=!!auto;
   attemptUrls=buildAttempts(c);attemptIdx=0;recoverTried=false;
   startAttempt(scroll);
 }
@@ -541,7 +543,12 @@ function startAttempt(scroll){
   if(window.Hls&&Hls.isSupported()){
     hls=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:60,maxMaxBufferLength:120,backBufferLength:30,maxBufferSize:60*1000*1000,startLevel:-1,abrEwmaDefaultEstimate:1500000,capLevelToPlayerSize:true,fragLoadingMaxRetry:6,manifestLoadingMaxRetry:4,levelLoadingMaxRetry:6});
     hls.loadSource(url);hls.attachMedia(video);
-    hls.on(Hls.Events.MANIFEST_PARSED,()=>{setStatus(attemptIdx>0?'Playing via alternate source ✓':'');markWorking(c.url);autoSkipCount=0;fillQuality();video.play().catch(()=>{})});
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>{setStatus(attemptIdx>0?'Playing via alternate source ✓':(autoStart?autoStartMsg:''));markWorking(c.url);autoSkipCount=0;fillQuality();
+      video.play().catch(()=>{
+        // Browser sound ke saath autoplay rokta hai — muted chala do, tap par awaaz
+        video.muted=true;
+        video.play().then(()=>setStatus('🔇 Channel chal raha hai, browser ne awaaz roki hai — <b>awaaz ke liye video par tap karo</b>.')).catch(()=>{});
+      })});
     hls.on(Hls.Events.LEVEL_SWITCHED,()=>{updateStats();updateQBadge()});
     hls.on(Hls.Events.ERROR,(e,d)=>{
       if(!d.fatal)return;
@@ -943,7 +950,7 @@ function lockAdult(){
   adultMode=false;
   $('adultBar').classList.remove('show');
   $('adultBtn').textContent='🔞 18+';$('adultBtn').classList.remove('on');
-  if(current&&/adult|xxx/i.test(current.cat)){video.pause();current=null;$('nowName').textContent='Pick a channel below 👇'}
+  if(current&&/adult|xxx/i.test(current.cat)){video.pause();current=null;$('nowName').textContent='Pick a channel below 👇';$('nowMeta').textContent='Free-to-air live streams · No sign-up'}
   cat='All';settings.cat='All';saveSettings();load($('src').value);
 }
 $('adultLock').onclick=lockAdult;
@@ -978,7 +985,10 @@ function buildQPop(){
 const stageEl=$('stage');
 stageEl.addEventListener('mousemove',()=>showOverlay());
 stageEl.addEventListener('touchstart',()=>showOverlay(),{passive:true});
-video.addEventListener('click',()=>{showOverlay()});
+video.addEventListener('click',()=>{
+  if(video.muted&&!settings.muted&&autoStart){video.muted=false;autoStart=false;setStatus('🔊 Awaaz on ho gayi.');syncOv();}
+  showOverlay();
+});
 video.addEventListener('dblclick',e=>{const r=stageEl.getBoundingClientRect();const x=(e.clientX-r.left)/r.width;
   if(x<0.4)doSeek(-1);else if(x>0.6)doSeek(1);else $('fsBtn').click();});
 $('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')showOverlay()});
@@ -1284,15 +1294,70 @@ $('statsBtn').classList.toggle('on',statsOn);
 applySleep(settings.sleepMin||0);
 setSliders();applyPicture();layoutVideo();syncOv();
 
+/* ---------- Pehli baar: location ke hisaab se random NEWS channel auto chalao (fixed nahi) ----------
+   Location bina permission maange device ke timezone + language se samjha jata hai.
+   User ne khud source save kiya ho to wahi chalega, warna location wala. */
+let autoStartMsg='';
+function detectLocationSource(){
+  const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||'');
+  const TZ_SRC={'Asia/Kolkata':'countries/in','Asia/Calcutta':'countries/in','Asia/Karachi':'countries/pk',
+    'Asia/Dhaka':'countries/bd','Asia/Kathmandu':'countries/np','Asia/Colombo':'countries/lk',
+    'Asia/Dubai':'countries/ae','Europe/London':'countries/gb','Asia/Tokyo':'countries/jp',
+    'Asia/Seoul':'countries/kr','Asia/Shanghai':'countries/cn','Europe/Moscow':'countries/ru',
+    'Europe/Berlin':'countries/de','Europe/Paris':'countries/fr','Europe/Madrid':'countries/es',
+    'Europe/Rome':'countries/it','Europe/Istanbul':'countries/tr','Asia/Riyadh':'countries/sa',
+    'America/Mexico_City':'countries/mx','America/Sao_Paulo':'countries/br'};
+  if(TZ_SRC[tz])return{src:TZ_SRC[tz],tz};
+  if(tz.startsWith('Australia/'))return{src:'countries/au',tz};
+  if(tz.startsWith('America/Toronto')||tz.startsWith('America/Vancouver')||tz.startsWith('America/Winnipeg')||tz.startsWith('America/Montreal'))return{src:'countries/ca',tz};
+  if(tz.startsWith('America/'))return{src:'countries/us',tz};
+  const region=((navigator.language||'').split('-')[1]||'').toUpperCase();
+  const REG_SRC={IN:'countries/in',PK:'countries/pk',BD:'countries/bd',NP:'countries/np',LK:'countries/lk',
+    AE:'countries/ae',GB:'countries/gb',US:'countries/us',CA:'countries/ca',AU:'countries/au',DE:'countries/de',
+    FR:'countries/fr',ES:'countries/es',IT:'countries/it',JP:'countries/jp',KR:'countries/kr',CN:'countries/cn',
+    RU:'countries/ru',BR:'countries/br',MX:'countries/mx',TR:'countries/tr',SA:'countries/sa'};
+  if(REG_SRC[region])return{src:REG_SRC[region],tz};
+  return{src:'index',tz};
+}
+function pickRandomNews(){
+  if(!all.length)return null;
+  let pool=all.filter(c=>/news/i.test(c.cat));
+  if(!pool.length)pool=all.slice();
+  const working=pool.filter(c=>workingUrls.has(c.url));
+  if(working.length)pool=working;
+  else{const alive=pool.filter(c=>!deadUrls.has(c.url));if(alive.length)pool=alive;}
+  // pichli baar wala dobara na aaye (pool bada ho to) — har baar dynamic
+  try{const last=safeParse('fltv_last',null);
+    if(last&&pool.length>1){const rest=pool.filter(c=>c.url!==last.url);if(rest.length)pool=rest;}
+  }catch(e){}
+  return pool[Math.floor(Math.random()*pool.length)];
+}
 const _params=new URLSearchParams(location.search);
 const _src=_params.get('src');
+const _savedSettings=safeParse('fltv_settings',{});
+const _loc=detectLocationSource();
 if(_src&&[...$('src').options].some(o=>o.value===_src))$('src').value=_src;
+else if(!(_savedSettings&&_savedSettings.source)){
+  // pehli baar / source kabhi save nahi hua -> location wala source
+  if([...$('src').options].some(o=>o.value===_loc.src)){
+    $('src').value=_loc.src;settings.source=_loc.src;saveSettings();
+  }
+}
 load($('src').value).then(()=>{
   const _ch=_params.get('ch');
   if(_ch){const found=all.find(c=>c.name.toLowerCase()===_ch.toLowerCase());if(found){play(found,false);return}}
-  try{const last=JSON.parse(localStorage.getItem('fltv_last')||'null');
-    if(last&&last.url){$('nowName').textContent=last.name;$('nowMeta').textContent='Tap the channel again to continue watching';}
-  }catch(e){}
+  const pick=pickRandomNews();
+  if(pick){
+    const opt=[...$('src').options].find(o=>o.value===$('src').value);
+    const place=opt?opt.textContent.replace(/^[^A-Za-z]+/,''):'';
+    autoStartMsg='📍 Location: <b>'+place+'</b>'+(_loc.tz?' ('+_loc.tz+')':'')+
+      ' · Random news channel chal raha hai: <b>'+pick.name+'</b> — har baar alag aayega, fixed nahi.';
+    setStatus(autoStartMsg);
+    play(pick,false,true);
+    return;
+  }
+  $('nowName').textContent='Pick a channel below 👇';
+  $('nowMeta').textContent='Free-to-air live streams · No sign-up · Works on phone & TV browser';
 });
 </script>
 </body>

@@ -49,3 +49,10 @@ Made with ❤️ from India
   locally (browser localStorage / app SharedPreferences) and restored on load; if nothing is
   saved (or saved data is invalid), defaults are used. "Reset all settings" restores defaults
   while keeping favorites and channel history.
+- **Auto-start random news (v1.8):** on first open the player no longer waits on
+  "Select a channel" — it detects the viewer's location from the device timezone +
+  language/region (no permission prompt), loads that country's list, and auto-plays a
+  **random news channel** from it. It is dynamic, not a fixed channel: working channels
+  are preferred, offline ones and the previously played channel are avoided when possible.
+  If the user has saved a source in Settings, that saved source is respected. On the web,
+  browsers may block sound on autoplay, so it starts muted with a "tap for sound" note.
