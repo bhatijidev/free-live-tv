@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Free Live TV — Watch Live Channels Free</title>
+<meta name="description" content="Watch free-to-air live TV channels in your browser. News, movies, music, sports, kids and more. No sign-up.">
+<meta name="theme-color" content="#0b0e17">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23e50914'/><polygon points='38,28 74,50 38,72' fill='white'/></svg>">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b0e17;--card:#151a2a;--card2:#1c2338;--text:#f4f6fb;--muted:#9aa4bd;--red:#e50914;--red2:#ff2e3a;--border:#242c47;--gold:#ffb020}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+a{color:#7db4ff}
+header{position:sticky;top:0;z-index:50;background:rgba(11,14,23,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:12px 16px}
+.hrow{max-width:1280px;margin:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+.logo .mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--red),#8f040d);display:grid;place-items:center;font-size:17px;color:#fff;box-shadow:0 6px 18px rgba(229,9,20,.45)}
+.logo span{color:var(--red2)}
+.live-dot{display:inline-flex;align-items:center;gap:6px;background:rgba(229,9,20,.15);color:#ff6b73;border:1px solid rgba(229,9,20,.5);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.live-dot i{width:8px;height:8px;border-radius:50%;background:var(--red2);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.search{flex:1;min-width:180px;display:flex;gap:8px}
+.search input,.search select{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:11px 14px;font-size:15px;outline:none}
+.search input{flex:1;min-width:0}
+.search input:focus,.search select:focus{border-color:var(--red)}
+.btn{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn.on{background:var(--red);border-color:var(--red);color:#fff}
+main{max-width:1280px;margin:auto;padding:16px}
+.player-wrap{background:#000;border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+video{width:100%;aspect-ratio:16/9;display:block;background:#000;max-height:72vh}
+.now{display:flex;gap:12px;align-items:center;padding:14px 16px;background:var(--card);flex-wrap:wrap}
+.now img{width:54px;height:54px;object-fit:contain;background:#fff;border-radius:12px;padding:4px}
+.now h1{font-size:19px;line-height:1.25}
+.now p{color:var(--muted);font-size:13px;margin-top:3px}
+.now .sp{flex:1}
+.fav-btn{font-size:22px;background:var(--card2);border:1px solid var(--border);border-radius:12px;width:48px;height:48px;cursor:pointer;color:var(--muted)}
+.fav-btn.on{color:var(--gold);border-color:var(--gold)}
+.status{padding:10px 16px;background:#101527;color:var(--muted);font-size:13px;display:none}
+.status.show{display:block}
+.status b{color:#ff8a90}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:18px 2px 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;background:var(--card);border:1px solid var(--border);color:var(--text);padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.chip small{opacity:.75;font-weight:500}
+.count{color:var(--muted);font-size:13px;padding:10px 2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:14px;padding-bottom:10px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 12px 13px;cursor:pointer;text-align:center;transition:transform .15s,border-color .15s;position:relative}
+.card:hover{transform:translateY(-3px);border-color:#3a4670}
+.card.playing{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.card .thumb{height:72px;display:grid;place-items:center;background:linear-gradient(160deg,#fff,#dfe6f5);border-radius:12px;margin-bottom:11px;overflow:hidden}
+.card .thumb img{max-width:86%;max-height:62px;object-fit:contain}
+.card .thumb .ph{font-size:30px;font-weight:800;color:#8a94ad}
+.card h3{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
+.card p{color:var(--muted);font-size:12px;margin-top:5px}
+.card .star{position:absolute;top:8px;right:10px;color:var(--gold);font-size:17px}
+.card .q{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px}
+.more{display:block;margin:18px auto;background:var(--red);color:#fff;border:0;border-radius:999px;padding:13px 34px;font-size:15px;font-weight:800;cursor:pointer}
+.empty{text-align:center;color:var(--muted);padding:50px 16px;font-size:16px}
+footer{max-width:1280px;margin:auto;padding:26px 16px 44px;color:var(--muted);font-size:13px;line-height:1.7;border-top:1px solid var(--border)}
+footer b{color:var(--text)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;background:#101527;border-top:1px solid var(--border);align-items:center}
+.controls label{color:var(--muted);font-size:12px;font-weight:700}
+.controls select{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:8px 10px;font-size:13px}
+.cbtn{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:8px 13px;font-size:13px;font-weight:700;cursor:pointer}
+.cbtn.on{background:var(--red);border-color:var(--red);color:#fff}
+.panel{display:none;padding:16px;background:var(--card);border-top:1px solid var(--border)}
+.panel.show{display:block}
+.panel h2{font-size:16px;margin-bottom:4px}
+.panel p{color:var(--muted);font-size:12px;margin-bottom:12px;line-height:1.6}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px 22px}
+.sliders label{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;font-weight:600;margin-bottom:6px}
+.sliders label b{color:var(--text)}
+.sliders input[type=range]{width:100%;accent-color:var(--red)}
+.stats{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.72);color:#cfe3ff;font:12px/1.7 monospace;padding:10px 14px;border-radius:12px;display:none;z-index:5;pointer-events:none}
+.stats.show{display:block}
+.player-wrap{position:relative}
+@media(max-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}main{padding:10px}.logo{font-size:19px}video{max-height:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div class="logo"><div class="mark">▶</div>Free&nbsp;<span>Live TV</span></div>
+    <div class="live-dot"><i></i>LIVE</div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Search channels… e.g. Aaj Tak, DD, music" autocomplete="off">
+      <select id="src" title="Channel list">
+        <option value="countries/in">🇮🇳 India</option>
+        <option value="languages/hin">Hindi</option>
+        <option value="countries/pk">Pakistan</option>
+        <option value="countries/bd">Bangladesh</option>
+        <option value="countries/np">Nepal</option>
+        <option value="countries/lk">Sri Lanka</option>
+        <option value="countries/ae">UAE</option>
+        <option value="countries/gb">UK</option>
+        <option value="countries/us">USA</option>
+        <option value="categories/news">World News</option>
+        <option value="categories/movies">World Movies</option>
+        <option value="categories/music">World Music</option>
+        <option value="categories/sports">World Sports</option>
+        <option value="categories/kids">World Kids</option>
+        <option value="index">🌍 All World</option>
+      </select>
+      <button class="btn" id="favToggle">★ Favorites</button>
+      <select id="sortSel" title="Sort channels"><option value="default">Sort: Default</option><option value="az">Name A–Z</option><option value="hd">HD first</option></select>
+      <button class="btn" id="hdToggle">HD only</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="player-wrap">
+    <video id="video" controls playsinline poster=""></video>
+    <div class="now">
+      <img id="nowLogo" alt="" style="display:none">
+      <div><h1 id="nowName">Pick a channel below 👇</h1><p id="nowMeta">Free-to-air live streams · No sign-up · Works on phone &amp; TV browser</p></div>
+      <div class="sp"></div>
+      <button class="fav-btn" id="nowFav" title="Add to favorites">★</button>
+      <button class="btn" id="pipBtn">Mini player</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="stats" id="stats"></div>
+    <div class="controls">
+      <button class="cbtn" id="prevBtn" title="Previous channel">⏮ Prev</button>
+      <button class="cbtn" id="nextBtn" title="Next channel">Next ⏭</button>
+      <label>Quality <select id="qualitySel"><option value="-1">Auto</option></select></label>
+      <label>Speed <select id="speedSel"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label>
+      <label>Screen <select id="aspectSel"><option value="contain">Fit</option><option value="cover">Fill / Crop</option><option value="fill">Stretch</option></select></label>
+      <label>Picture <select id="filterSel">
+        <option value="normal">Normal</option><option value="vivid">Vivid</option><option value="cinema">Cinema</option>
+        <option value="sports">Sports</option><option value="night">Night / Eye care</option><option value="bw">Black &amp; White</option>
+      </select></label>
+      <label>Audio <select id="audioSel">
+        <option value="normal">Normal</option><option value="voice">Voice Clear</option>
+        <option value="bass">Bass Boost</option><option value="loud">Extra Loud</option><option value="night">Night (soft)</option>
+      </select></label>
+      <button class="cbtn" id="shotBtn">📸 Screenshot</button>
+      <button class="cbtn" id="sleepBtn">😴 Sleep: Off</button>
+      <button class="cbtn" id="shareBtn">🔗 Share</button>
+      <button class="cbtn" id="statsBtn">📊 Stats</button>
+      <button class="cbtn" id="editBtn">🎛 Deep Edit</button>
+    </div>
+    <div class="panel" id="editPanel">
+      <h2>🎛 Deep Edit — Picture &amp; Audio</h2>
+      <p>Settings save automatically on this device. Audio enhancer (boost / bass / treble) needs the stream's permission —
+      if sound stops after changing audio, tap <b>Reset audio</b> and sound will come back.</p>
+      <div class="sliders">
+        <div><label>Brightness <b id="vBright">100%</b></label><input type="range" id="sBright" min="40" max="160" value="100"></div>
+        <div><label>Contrast <b id="vContrast">100%</b></label><input type="range" id="sContrast" min="40" max="180" value="100"></div>
+        <div><label>Colour / Saturation <b id="vSat">100%</b></label><input type="range" id="sSat" min="0" max="220" value="100"></div>
+        <div><label>Hue <b id="vHue">0°</b></label><input type="range" id="sHue" min="-90" max="90" value="0"></div>
+        <div><label>Warmth (sepia) <b id="vWarm">0%</b></label><input type="range" id="sWarm" min="0" max="80" value="0"></div>
+        <div><label>Volume boost <b id="vGain">100%</b></label><input type="range" id="sGain" min="0" max="250" value="100"></div>
+        <div><label>Bass <b id="vBass">0 dB</b></label><input type="range" id="sBass" min="-15" max="15" value="0"></div>
+        <div><label>Treble <b id="vTreble">0 dB</b></label><input type="range" id="sTreble" min="-15" max="15" value="0"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+        <button class="cbtn" id="resetPic">Reset picture</button>
+        <button class="cbtn" id="resetAudio">Reset audio</button>
+        <button class="cbtn" id="fsBtn">⛶ Fullscreen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <div class="count" id="count">Loading channels…</div>
+  <div class="grid" id="grid"></div>
+  <button class="more" id="moreBtn" style="display:none">Show more channels</button>
+  <div class="empty" id="empty" style="display:none"></div>
+</main>
+
+<footer>
+  <b>About &amp; copyright:</b> Free Live TV does not host, store or re-stream any video. Channel lists come from the public
+  <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a> collection of publicly available,
+  free-to-air streams, and playback happens directly from each broadcaster's own server. All channel names and logos belong to
+  their respective owners. Some streams may be offline, region-locked, or blocked by the broadcaster in a web browser — try another
+  channel, or use the Android app where more streams play. If you are a rights holder and want a stream removed, please raise it with
+  the iptv-org project / the stream host so it is removed at the source for everyone.<br>
+  Made with ❤️ from India · <span id="yr"></span>
+</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+let video=$('video'),grid=$('grid'),chipsEl=$('chips'),countEl=$('count'),statusEl=$('status');
+let all=[],view=[],cat='All',favOnly=false,shown=0,current=null,hls=null;
+const PAGE=96;
+let hdOnly=false;
+let favs=new Set(JSON.parse(localStorage.getItem('fltv_favs')||'[]'));
+$('yr').textContent=new Date().getFullYear();
+
+function saveFavs(){localStorage.setItem('fltv_favs',JSON.stringify([...favs]))}
+function cleanName(n){return n.replace(/\s*\((\d+p|HD|SD|FHD|4K)\)\s*/gi,' ').replace(/\s+/g,' ').trim()}
+function quality(n){const m=n.match(/\((\d+p|4K)\)/i);return m?m[1].toUpperCase():''}
+
+function parseM3U(text){
+  const out=[];let cur=null;
+  for(const line of text.split(/\r?\n/)){
+    if(line.startsWith('#EXTINF')){
+      const name=line.slice(line.lastIndexOf(',')+1).trim();
+      const logo=(line.match(/tvg-logo="([^"]*)"/)||[])[1]||'';
+      const group=(line.match(/group-title="([^"]*)"/)||[])[1]||'General';
+      cur={name:cleanName(name),raw:name,logo,cat:group.split(';')[0].trim()||'General',q:quality(name)};
+    }else if(cur&&line.trim()&&!line.startsWith('#')){
+      cur.url=line.trim();
+      // Browser can only play https streams on an https page; skip adult.
+      if(cur.url.startsWith('https://')&&!/adult|xxx/i.test(cur.cat))out.push(cur);
+      cur=null;
+    }
+  }
+  // de-duplicate by name+url
+  const seen=new Set();return out.filter(c=>{const k=c.name+'|'+c.url;if(seen.has(k))return false;seen.add(k);return true});
+}
+
+async function load(src){
+  countEl.textContent='Loading channels…';grid.innerHTML='';$('empty').style.display='none';
+  try{
+    const r=await fetch('https://iptv-org.github.io/iptv/'+src+'.m3u');
+    if(!r.ok)throw new Error(r.status);
+    all=parseM3U(await r.text());
+    buildChips();apply();
+  }catch(e){
+    countEl.textContent='';
+    showEmpty('Could not load the channel list. Check your internet and refresh.');
+  }
+}
+
+function buildChips(){
+  const counts={};all.forEach(c=>counts[c.cat]=(counts[c.cat]||0)+1);
+  const cats=['All',...Object.keys(counts).sort((a,b)=>counts[b]-counts[a])];
+  if(!cats.includes(cat))cat='All';
+  chipsEl.innerHTML=cats.map(c=>'<button class="chip'+(c===cat?' on':'')+'" data-cat="'+c.replace(/"/g,'&quot;')+'">'+c+(c==='All'?'':' <small>'+counts[c]+'</small>')+'</button>').join('');
+  chipsEl.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;buildChips();apply()});
+}
+
+function apply(){
+  const q=$('q').value.trim().toLowerCase();
+  view=all.filter(c=>(cat==='All'||c.cat===cat)&&(!favOnly||favs.has(c.url))&&(!hdOnly||/720|1080|4K/.test(c.q))&&(!q||c.name.toLowerCase().includes(q)||c.cat.toLowerCase().includes(q)));
+  const sortMode=$('sortSel').value;
+  if(sortMode==='az')view.sort((a,b)=>a.name.localeCompare(b.name));
+  if(sortMode==='hd')view.sort((a,b)=>(parseInt(b.q)||0)-(parseInt(a.q)||0));
+  shown=0;grid.innerHTML='';
+  countEl.textContent=view.length+' channels'+(favOnly?' in favorites':'')+(cat!=='All'?' · '+cat:'');
+  if(!view.length)showEmpty(favOnly?'No favorites yet. Tap ★ on any channel to save it here.':'No channel found. Try another search.');
+  else $('empty').style.display='none';
+  renderMore();
+}
+function showEmpty(t){const e=$('empty');e.textContent=t;e.style.display='block';$('moreBtn').style.display='none'}
+
+function renderMore(){
+  const slice=view.slice(shown,shown+PAGE);shown+=slice.length;
+  const frag=document.createDocumentFragment();
+  slice.forEach(c=>{
+    const d=document.createElement('div');d.className='card'+(current&&current.url===c.url?' playing':'');
+    d.innerHTML=(c.q?'<span class="q">'+c.q+'</span>':'')+(favs.has(c.url)?'<span class="star">★</span>':'')+
+      '<div class="thumb">'+(c.logo?'<img loading="lazy" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph>📺</span>\'">':'<span class="ph">📺</span>')+'</div>'+
+      '<h3></h3><p>'+c.cat+'</p>';
+    d.querySelector('h3').textContent=c.name;
+    d.onclick=()=>play(c,true);
+    frag.appendChild(d);
+  });
+  grid.appendChild(frag);
+  $('moreBtn').style.display=shown<view.length?'block':'none';
+}
+$('moreBtn').onclick=renderMore;
+
+function setStatus(html){statusEl.innerHTML=html||'';statusEl.classList.toggle('show',!!html)}
+
+function play(c,scroll){
+  current=c;
+  $('nowName').textContent=c.name;
+  $('nowMeta').textContent=c.cat+(c.q?' · '+c.q:'')+' · Live';
+  const lg=$('nowLogo');if(c.logo){lg.src=c.logo;lg.style.display='block';lg.onerror=()=>lg.style.display='none'}else lg.style.display='none';
+  $('nowFav').classList.toggle('on',favs.has(c.url));
+  document.title='▶ '+c.name+' — Free Live TV';
+  setStatus('Connecting to stream…');
+  if(hls){hls.destroy();hls=null}
+  video.removeAttribute('src');video.load();
+  if(window.Hls&&Hls.isSupported()){
+    hls=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:30});
+    hls.loadSource(c.url);hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>{setStatus('');fillQuality();video.play().catch(()=>{})});
+    hls.on(Hls.Events.LEVEL_SWITCHED,()=>updateStats());
+    hls.on(Hls.Events.ERROR,(e,d)=>{
+      if(d.fatal)setStatus('<b>This stream is not playing in the browser</b> (offline, region-locked, or blocked by the broadcaster). Pick another channel — the Android app plays more streams. <a href="#" id="retry">Retry</a>');
+      const r=$('retry');if(r)r.onclick=ev=>{ev.preventDefault();play(c,false)};
+    });
+  }else if(video.canPlayType('application/vnd.apple.mpegurl')){
+    video.src=c.url;video.play().catch(()=>{});
+    video.onplaying=()=>setStatus('');
+    video.onerror=()=>setStatus('<b>This stream is not playing.</b> Pick another channel.');
+  }else setStatus('<b>Your browser cannot play live streams.</b> Try Chrome, or use the Android app.');
+  document.querySelectorAll('.card').forEach(el=>el.classList.remove('playing'));
+  if(scroll)window.scrollTo({top:0,behavior:'smooth'});
+  localStorage.setItem('fltv_last',JSON.stringify(c));
+}
+
+$('nowFav').onclick=()=>{
+  if(!current)return;
+  favs.has(current.url)?favs.delete(current.url):favs.add(current.url);
+  saveFavs();$('nowFav').classList.toggle('on',favs.has(current.url));apply();
+};
+$('favToggle').onclick=()=>{favOnly=!favOnly;$('favToggle').classList.toggle('on',favOnly);apply()};
+let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(apply,180)};
+$('src').onchange=e=>{cat='All';load(e.target.value)};
+$('pipBtn').onclick=async()=>{try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else await video.requestPictureInPicture()}catch(e){setStatus('Mini player is not supported in this browser.')}};
+
+
+/* ---------- Controls: quality, filters, audio enhancer, deep edit ---------- */
+const settings=Object.assign({bright:100,contrast:100,sat:100,hue:0,warm:0,gain:100,bass:0,treble:0,filter:'normal',audio:'normal',aspect:'contain',speed:'1'},
+  JSON.parse(localStorage.getItem('fltv_settings')||'{}'));
+function saveSettings(){localStorage.setItem('fltv_settings',JSON.stringify(settings))}
+function applyPicture(){
+  video.style.filter=`brightness(${settings.bright}%) contrast(${settings.contrast}%) saturate(${settings.sat}%) hue-rotate(${settings.hue}deg) sepia(${settings.warm}%)`;
+  video.style.objectFit=settings.aspect;
+}
+const FILTERS={normal:[100,100,100,0,0],vivid:[105,112,165,0,0],cinema:[96,118,88,0,22],sports:[108,115,140,0,0],night:[72,96,82,0,38],bw:[102,112,0,0,0]};
+function setSliders(){
+  const map=[['sBright','bright','vBright','%'],['sContrast','contrast','vContrast','%'],['sSat','sat','vSat','%'],
+    ['sHue','hue','vHue','°'],['sWarm','warm','vWarm','%'],['sGain','gain','vGain','%'],['sBass','bass','vBass',' dB'],['sTreble','treble','vTreble',' dB']];
+  map.forEach(([id,key,vid,unit])=>{$(id).value=settings[key];$(vid).textContent=settings[key]+unit});
+}
+[['sBright','bright'],['sContrast','contrast'],['sSat','sat'],['sHue','hue'],['sWarm','warm']].forEach(([id,key])=>{
+  $(id).oninput=e=>{settings[key]=+e.target.value;settings.filter='custom';setSliders();applyPicture();saveSettings()};
+});
+$('filterSel').onchange=e=>{
+  settings.filter=e.target.value;
+  const f=FILTERS[settings.filter];if(f)[settings.bright,settings.contrast,settings.sat,settings.hue,settings.warm]=f;
+  setSliders();applyPicture();saveSettings();
+};
+$('aspectSel').onchange=e=>{settings.aspect=e.target.value;applyPicture();saveSettings()};
+$('speedSel').onchange=e=>{settings.speed=e.target.value;video.playbackRate=+e.target.value;saveSettings()};
+$('resetPic').onclick=()=>{Object.assign(settings,{bright:100,contrast:100,sat:100,hue:0,warm:0,filter:'normal'});$('filterSel').value='normal';setSliders();applyPicture();saveSettings()};
+$('editBtn').onclick=()=>{$('editPanel').classList.toggle('show');$('editBtn').classList.toggle('on')};
+$('fsBtn').onclick=()=>{const w=document.querySelector('.player-wrap');if(document.fullscreenElement)document.exitFullscreen();else if(w.requestFullscreen)w.requestFullscreen()};
+
+/* Audio enhancer (WebAudio: gain + bass/treble + compressor) */
+let actx=null,gainNode=null,bassNode=null,trebleNode=null;
+function ensureAudio(){
+  if(actx)return true;
+  try{
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    const src=actx.createMediaElementSource(video);
+    bassNode=actx.createBiquadFilter();bassNode.type='lowshelf';bassNode.frequency.value=180;
+    trebleNode=actx.createBiquadFilter();trebleNode.type='highshelf';trebleNode.frequency.value=4200;
+    const comp=actx.createDynamicsCompressor();
+    comp.threshold.value=-18;comp.ratio.value=6;comp.attack.value=0.004;comp.release.value=0.24;
+    gainNode=actx.createGain();
+    src.connect(bassNode);bassNode.connect(trebleNode);trebleNode.connect(comp);comp.connect(gainNode);gainNode.connect(actx.destination);
+    return true;
+  }catch(e){return false}
+}
+function applyAudio(){
+  const need=settings.gain!==100||settings.bass!==0||settings.treble!==0;
+  if(!need&&!actx)return;
+  if(!ensureAudio())return;
+  if(actx.state==='suspended')actx.resume();
+  gainNode.gain.value=settings.gain/100;
+  bassNode.gain.value=settings.bass;
+  trebleNode.gain.value=settings.treble;
+}
+[['sGain','gain'],['sBass','bass'],['sTreble','treble']].forEach(([id,key])=>{
+  $(id).oninput=e=>{settings[key]=+e.target.value;settings.audio='custom';setSliders();applyAudio();saveSettings()};
+});
+const AUDIO={normal:[100,0,0],voice:[130,-4,8],bass:[125,12,2],loud:[210,4,4],night:[70,2,-4]};
+$('audioSel').onchange=e=>{
+  settings.audio=e.target.value;
+  const a=AUDIO[settings.audio];if(a)[settings.gain,settings.bass,settings.treble]=a;
+  setSliders();applyAudio();saveSettings();
+  if(settings.audio!=='normal')setStatus('Audio enhancer on. If sound stops, open Deep Edit and tap <b>Reset audio</b>.');
+};
+$('resetAudio').onclick=()=>{
+  Object.assign(settings,{gain:100,bass:0,treble:0,audio:'normal'});$('audioSel').value='normal';setSliders();saveSettings();
+  if(actx){ // fresh video element restores plain audio even if enhancer was blocked
+    const old=video;const nv=document.createElement('video');
+    nv.id='video';nv.controls=true;nv.playsInline=true;
+    old.replaceWith(nv);video=nv;actx.close().catch(()=>{});actx=null;gainNode=bassNode=trebleNode=null;
+    applyPicture();video.playbackRate=+settings.speed;
+    if(current)play(current,false);
+  }
+  setStatus('Audio reset to normal.');
+};
+
+/* Quality control */
+function fillQuality(){
+  const sel=$('qualitySel');sel.innerHTML='<option value="-1">Auto</option>';
+  if(!hls||!hls.levels)return;
+  hls.levels.forEach((l,i)=>{
+    const o=document.createElement('option');o.value=i;
+    o.textContent=(l.height?l.height+'p':'Level '+(i+1))+(l.bitrate?' · '+Math.round(l.bitrate/1000)+' kbps':'');
+    sel.appendChild(o);
+  });
+  sel.value=-1;
+}
+$('qualitySel').onchange=e=>{if(hls)hls.currentLevel=+e.target.value;updateStats()};
+
+/* Prev / Next, share, screenshot, sleep, stats */
+function stepChannel(dir){
+  if(!view.length)return;
+  let i=current?view.findIndex(c=>c.url===current.url):-1;
+  i=(i+dir+view.length)%view.length;play(view[i],true);
+}
+$('prevBtn').onclick=()=>stepChannel(-1);
+$('nextBtn').onclick=()=>stepChannel(1);
+$('shareBtn').onclick=async()=>{
+  const url=location.origin+location.pathname+'?src='+$('src').value+(current?'&ch='+encodeURIComponent(current.name):'');
+  try{await navigator.clipboard.writeText(url);setStatus('Link copied: '+url)}
+  catch(e){setStatus('Share link: '+url)}
+};
+$('shotBtn').onclick=()=>{
+  try{
+    const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
+    c.getContext('2d').drawImage(video,0,0);
+    c.toBlob(b=>{if(!b)throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(b);
+      a.download=(current?current.name:'live-tv')+'.png';a.click()},'image/png');
+  }catch(e){setStatus('<b>Screenshot blocked</b> by this broadcaster in the browser.')}
+};
+let sleepTimer=null;const SLEEP=[0,15,30,60,120];let sleepIdx=0;
+$('sleepBtn').onclick=()=>{
+  sleepIdx=(sleepIdx+1)%SLEEP.length;const m=SLEEP[sleepIdx];
+  clearTimeout(sleepTimer);
+  $('sleepBtn').textContent='😴 Sleep: '+(m?m+' min':'Off');
+  $('sleepBtn').classList.toggle('on',!!m);
+  if(m)sleepTimer=setTimeout(()=>{video.pause();setStatus('Sleep timer: playback paused. Good night 🌙')},m*60000);
+};
+let statsOn=false;
+function updateStats(){
+  if(!statsOn)return;
+  const buf=video.buffered.length?(video.buffered.end(video.buffered.length-1)-video.currentTime):0;
+  const q=video.getVideoPlaybackQuality?video.getVideoPlaybackQuality():null;
+  $('stats').innerHTML=
+    'Channel: '+(current?current.name:'-')+'<br>Resolution: '+(video.videoWidth||'-')+'x'+(video.videoHeight||'-')+
+    '<br>Quality: '+($('qualitySel').selectedOptions[0]?.textContent||'Auto')+
+    (hls&&hls.bandwidthEstimate?'<br>Bandwidth: '+Math.round(hls.bandwidthEstimate/1000)+' kbps':'')+
+    '<br>Buffer: '+buf.toFixed(1)+'s'+(q?'<br>Dropped frames: '+q.droppedVideoFrames:'');
+}
+$('statsBtn').onclick=()=>{statsOn=!statsOn;$('stats').classList.toggle('show',statsOn);$('statsBtn').classList.toggle('on',statsOn);updateStats()};
+setInterval(updateStats,1000);
+
+/* Sort / HD filter / keyboard */
+$('sortSel').onchange=apply;
+$('hdToggle').onclick=()=>{hdOnly=!hdOnly;$('hdToggle').classList.toggle('on',hdOnly);apply()};
+document.addEventListener('keydown',e=>{
+  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key==='ArrowRight')stepChannel(1);
+  if(e.key==='ArrowLeft')stepChannel(-1);
+  if(e.key==='f'||e.key==='F')$('fsBtn').click();
+  if(e.key==='m'||e.key==='M')video.muted=!video.muted;
+});
+
+/* Restore saved settings */
+$('filterSel').value=FILTERS[settings.filter]?settings.filter:'normal';
+$('audioSel').value=AUDIO[settings.audio]?settings.audio:'normal';
+$('aspectSel').value=settings.aspect;$('speedSel').value=settings.speed;
+setSliders();applyPicture();
+
+const _params=new URLSearchParams(location.search);
+const _src=_params.get('src');
+if(_src&&[...$('src').options].some(o=>o.value===_src))$('src').value=_src;
+load($('src').value).then(()=>{
+  const _ch=_params.get('ch');
+  if(_ch){const found=all.find(c=>c.name.toLowerCase()===_ch.toLowerCase());if(found){play(found,false);return}}
+  try{const last=JSON.parse(localStorage.getItem('fltv_last')||'null');
+    if(last&&last.url){$('nowName').textContent=last.name;$('nowMeta').textContent='Tap the channel again to continue watching';}
+  }catch(e){}
+});
+</script>
+</body>
+</html>

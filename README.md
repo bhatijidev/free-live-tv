@@ -1,0 +1,41 @@
+# Free Live TV 📺
+
+Watch **free-to-air live TV channels** directly in the browser or Android app — News, Entertainment,
+Movies, Music, Sports, Kids, Religious and more. No sign-up, no payment.
+
+- **Website:** https://bhatijidev.github.io/free-live-tv/
+- **Android app:** `FreeLiveTV-debug.apk` (build with `python3 build.py`)
+
+## Features
+- 800+ Indian channels by default (plus Hindi, Pakistan, Bangladesh, Nepal, Sri Lanka, UAE, UK, USA,
+  world categories, and the full world list)
+- Category chips with counts, instant search
+- ★ Favorites (saved on your device), long-press in app to favorite
+- HLS player on web (hls.js) with mini-player (Picture-in-Picture); native player in the app,
+  fullscreen landscape mode
+- Channel logos, quality badges (720p/1080p)
+
+## How it works
+Channel lists are fetched live from the public
+[iptv-org](https://github.com/iptv-org/iptv) collection
+(`https://iptv-org.github.io/iptv/countries/in.m3u` etc.), so channels stay updated automatically.
+Playback is **directly from each broadcaster's own server**.
+
+## Copyright note
+This project does **not** host, store, or re-stream any video, and contains no pirated content.
+It only plays publicly available, free-to-air streams listed by iptv-org. All channel names and
+logos belong to their respective owners. Some streams may be offline, region-locked, or blocked
+by the broadcaster in a web browser (the Android app plays more streams). Rights holders who want
+a stream removed should raise it with the iptv-org project / the stream host, so it is removed at
+the source for everyone.
+
+Made with ❤️ from India
+
+## Controls (v1.1)
+- **Quality control:** Auto / manual quality (1080p, 720p, 480p…) on web, resolution shown in app
+- **Audio enhancer:** Voice Clear, Bass Boost, Extra Loud, Night presets; volume boost up to 250%,
+  bass/treble sliders and compressor on web; equalizer + bass boost + loudness in app
+- **Picture filters:** Vivid, Cinema, Sports, Night/Eye-care, Black & White
+- **Deep Edit panel:** brightness, contrast, saturation, hue, warmth sliders — saved on device
+- **More:** prev/next channel, speed, fit/fill/stretch, screenshot, sleep timer, share link,
+  live stats (resolution/bandwidth/buffer), keyboard shortcuts (←/→/F/M), HD-only filter, sort A–Z/HD
