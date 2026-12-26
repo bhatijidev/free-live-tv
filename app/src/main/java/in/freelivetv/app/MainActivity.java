@@ -24,12 +24,18 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.MediaController;
 import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.VideoView;
+import android.view.TextureView;
+import android.graphics.SurfaceTexture;
+import android.view.Surface;
+import android.media.MediaPlayer;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.RenderEffect;
+import android.os.Build;
 import android.media.audiofx.BassBoost;
 import android.media.audiofx.Equalizer;
 import android.media.audiofx.LoudnessEnhancer;
@@ -37,6 +43,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -96,7 +103,17 @@ public class MainActivity extends Activity {
     Channel current;
     SharedPreferences prefs;
 
-    VideoView video;
+    TextureView video;
+    MediaPlayer mp;
+    Surface surface;
+    String pendingUrl;
+    TextView qBadge, bufText;
+    LinearLayout qualityRow;
+    final List<int[]> variantInfo = new ArrayList<>(); // height, bandwidth
+    final List<String> variantUrls = new ArrayList<>();
+    String chosenQuality = "auto";
+    int clarityIdx = 0;
+    final String[] CLARITY = {"Off", "Vivid", "Sharp+"};
     TextView nowName, nowMeta, status, countTv;
     Button favBtn, favToggleBtn;
     EditText search;
@@ -152,29 +169,52 @@ public class MainActivity extends Activity {
         // Player
         FrameLayout playerBox = new FrameLayout(this);
         playerBox.setBackgroundColor(Color.BLACK);
-        video = new VideoView(this);
+        video = new TextureView(this);
         playerBox.addView(video, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         spinnerBar = new ProgressBar(this);
         FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER);
         playerBox.addView(spinnerBar, sp);
         spinnerBar.setVisibility(View.GONE);
+        bufText = tv("Buffering…", 12, Color.WHITE, true);
+        bufText.setGravity(Gravity.CENTER);
+        bufText.setBackground(bg(Color.argb(170,0,0,0), 999, 0));
+        bufText.setPadding(dp(14), dp(6), dp(14), dp(6));
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+        bp.bottomMargin = dp(14);
+        playerBox.addView(bufText, bp);
+        bufText.setVisibility(View.GONE);
+        qBadge = tv("AUTO", 11, Color.WHITE, true);
+        qBadge.setBackground(bg(Color.argb(170,0,0,0), 999, 0));
+        qBadge.setPadding(dp(11), dp(5), dp(11), dp(5));
+        FrameLayout.LayoutParams qp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
+        qp.topMargin = dp(10); qp.rightMargin = dp(10);
+        playerBox.addView(qBadge, qp);
         int w = getResources().getDisplayMetrics().widthPixels;
         root.addView(playerBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, w * 9 / 16));
-        MediaController mc = new MediaController(this);
-        mc.setAnchorView(video);
-        video.setMediaController(mc);
-        video.setOnPreparedListener(mp -> {
-            spinnerBar.setVisibility(View.GONE); status.setText(""); video.start(); applyAudio();
-            mp.setOnVideoSizeChangedListener((m, w2, h2) -> {
-                if (current != null && w2 > 0)
-                    nowMeta.setText(current.cat + " · " + w2 + "x" + h2 + " · Live");
-            });
+        video.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+            public void onSurfaceTextureAvailable(SurfaceTexture st, int w2, int h2) {
+                surface = new Surface(st);
+                if (pendingUrl != null) { String u = pendingUrl; pendingUrl = null; startPlayer(u); }
+                else if (mp != null) mp.setSurface(surface);
+            }
+            public void onSurfaceTextureSizeChanged(SurfaceTexture st, int w2, int h2) {}
+            public boolean onSurfaceTextureDestroyed(SurfaceTexture st) {
+                if (mp != null) mp.setSurface(null);
+                surface = null; return true;
+            }
+            public void onSurfaceTextureUpdated(SurfaceTexture st) {}
         });
-        video.setOnErrorListener((mp, what, extra) -> {
-            spinnerBar.setVisibility(View.GONE);
-            status.setText("This stream is offline or blocked. Try another channel.");
-            return true;
+        video.setOnClickListener(v -> {
+            if (mp == null) return;
+            try {
+                if (mp.isPlaying()) { mp.pause(); status.setText("Paused — tap video to play"); }
+                else { mp.start(); status.setText(""); }
+            } catch (Exception ignored) {}
         });
 
         // Now playing bar
@@ -199,6 +239,19 @@ public class MainActivity extends Activity {
         status = tv("", 12, Color.parseColor("#FF8A90"), false);
         status.setPadding(dp(14), dp(2), dp(14), dp(2));
         root.addView(status);
+        LinearLayout qWrap = new LinearLayout(this);
+        qWrap.setOrientation(LinearLayout.HORIZONTAL);
+        qWrap.setGravity(Gravity.CENTER_VERTICAL);
+        qWrap.setPadding(dp(12), dp(4), dp(12), dp(2));
+        qWrap.addView(tv("Quality  ", 12, MUTED, true));
+        qualityRow = new LinearLayout(this);
+        qualityRow.setOrientation(LinearLayout.HORIZONTAL);
+        qWrap.addView(qualityRow);
+        HorizontalScrollView qScroll = new HorizontalScrollView(this);
+        qScroll.setHorizontalScrollBarEnabled(false);
+        qScroll.addView(qWrap);
+        root.addView(qScroll);
+        buildQualityRow();
 
         // Playback controls: prev/next, audio enhancer, sleep, brightness
         LinearLayout ctl = new LinearLayout(this);
@@ -217,6 +270,15 @@ public class MainActivity extends Activity {
             applyAudio();
         });
         ctl.addView(audioBtn);
+        Button clarityBtn = smallBtn("✨ Clarity: Off");
+        clarityBtn.setOnClickListener(v -> {
+            clarityIdx = (clarityIdx + 1) % CLARITY.length;
+            clarityBtn.setText("✨ Clarity: " + CLARITY[clarityIdx]);
+            applyClarity();
+            Toast.makeText(this, clarityIdx == 0 ? "Clarity off" :
+                    "Clarity " + CLARITY[clarityIdx] + " on — picture sharper & richer", Toast.LENGTH_SHORT).show();
+        });
+        ctl.addView(clarityBtn);
         Button sleepBtn = smallBtn("😴 Sleep");
         int[] sleepMins = {0, 15, 30, 60, 120};
         sleepBtn.setOnClickListener(v -> {
@@ -225,7 +287,7 @@ public class MainActivity extends Activity {
             sleepBtn.setText(m == 0 ? "😴 Sleep" : "😴 " + m + "m");
             if (sleepRunnable != null) handler.removeCallbacks(sleepRunnable);
             if (m > 0) {
-                sleepRunnable = () -> { video.pause(); Toast.makeText(this, "Sleep timer: paused. Good night 🌙", Toast.LENGTH_LONG).show(); };
+                sleepRunnable = () -> { if (mp != null) try { mp.pause(); } catch (Exception ignored) {} Toast.makeText(this, "Sleep timer: paused. Good night 🌙", Toast.LENGTH_LONG).show(); };
                 handler.postDelayed(sleepRunnable, m * 60000L);
                 Toast.makeText(this, "Sleep in " + m + " minutes", Toast.LENGTH_SHORT).show();
             }
@@ -357,7 +419,7 @@ public class MainActivity extends Activity {
     /** Audio enhancer: equalizer + bass boost + loudness, per preset. */
     void applyAudio() {
         try {
-            int session = video.getAudioSessionId();
+            int session = mp != null ? mp.getAudioSessionId() : 0;
             if (session == 0) return;
             if (eq == null) {
                 eq = new Equalizer(0, session); eq.setEnabled(true);
@@ -415,10 +477,166 @@ public class MainActivity extends Activity {
         status.setText("Connecting to stream…");
         updateFavBtn();
         spinnerBar.setVisibility(View.VISIBLE);
-        video.stopPlayback();
-        video.setVideoURI(Uri.parse(c.url));
-        video.requestFocus();
-        video.start();
+        bufText.setText("Connecting…"); bufText.setVisibility(View.VISIBLE);
+        variantInfo.clear(); variantUrls.clear(); buildQualityRow();
+        fetchVariants(c);
+        playUrl(c.url);
+    }
+
+    void playUrl(String url) {
+        if (surface == null) { pendingUrl = url; return; }
+        startPlayer(url);
+    }
+
+    void startPlayer(String url) {
+        try {
+            if (mp != null) { mp.release(); mp = null; eq = null; bassBoost = null; loudness = null; }
+            mp = new MediaPlayer();
+            mp.setSurface(surface);
+            mp.setDataSource(this, Uri.parse(url));
+            mp.setOnPreparedListener(m -> {
+                spinnerBar.setVisibility(View.GONE);
+                bufText.setVisibility(View.GONE);
+                status.setText("");
+                m.start(); applyAudio(); applyClarity();
+            });
+            mp.setOnInfoListener((m, what, extra) -> {
+                if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) {
+                    spinnerBar.setVisibility(View.VISIBLE);
+                    bufText.setText("Buffering…"); bufText.setVisibility(View.VISIBLE);
+                } else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) {
+                    spinnerBar.setVisibility(View.GONE); bufText.setVisibility(View.GONE);
+                } else if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
+                    spinnerBar.setVisibility(View.GONE); bufText.setVisibility(View.GONE);
+                }
+                return true;
+            });
+            mp.setOnVideoSizeChangedListener((m, w2, h2) -> {
+                if (current != null && w2 > 0) {
+                    nowMeta.setText(current.cat + " · " + w2 + "x" + h2 + " · Live");
+                    qBadge.setText((chosenQuality.equals("auto") ? "AUTO · " : chosenQuality + "p · ") + h2 + "p");
+                }
+            });
+            mp.setOnErrorListener((m, what, extra) -> {
+                spinnerBar.setVisibility(View.GONE); bufText.setVisibility(View.GONE);
+                status.setText("This stream is offline or blocked. Try another channel.");
+                return true;
+            });
+            mp.prepareAsync();
+        } catch (Exception e) {
+            spinnerBar.setVisibility(View.GONE); bufText.setVisibility(View.GONE);
+            status.setText("This stream could not start. Try another channel.");
+        }
+    }
+
+    /** Read the master playlist so the user can pick 1080/720/480/360. */
+    void fetchVariants(Channel c) {
+        pool.execute(() -> {
+            try {
+                HttpURLConnection conn = (HttpURLConnection) new URL(c.url).openConnection();
+                conn.setConnectTimeout(10000); conn.setReadTimeout(15000);
+                conn.setRequestProperty("User-Agent", "FreeLiveTV/1.1");
+                BufferedReader r = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
+                List<int[]> infos = new ArrayList<>();
+                List<String> urls = new ArrayList<>();
+                String line; int[] pending = null;
+                Pattern resP = Pattern.compile("RESOLUTION=(\\d+)x(\\d+)");
+                Pattern bwP = Pattern.compile("BANDWIDTH=(\\d+)");
+                while ((line = r.readLine()) != null) {
+                    line = line.trim();
+                    if (line.startsWith("#EXT-X-STREAM-INF")) {
+                        Matcher rm = resP.matcher(line), bm = bwP.matcher(line);
+                        pending = new int[]{rm.find() ? Integer.parseInt(rm.group(2)) : 0,
+                                bm.find() ? Integer.parseInt(bm.group(1)) : 0};
+                    } else if (pending != null && !line.isEmpty() && !line.startsWith("#")) {
+                        infos.add(pending);
+                        urls.add(new URL(new URL(c.url), line).toString());
+                        pending = null;
+                    }
+                }
+                r.close();
+                runOnUiThread(() -> {
+                    if (current != c) return;
+                    variantInfo.clear(); variantInfo.addAll(infos);
+                    variantUrls.clear(); variantUrls.addAll(urls);
+                    buildQualityRow();
+                    if (!chosenQuality.equals("auto")) applyQuality(false);
+                });
+            } catch (Exception ignored) {}
+        });
+    }
+
+    void buildQualityRow() {
+        if (qualityRow == null) return;
+        qualityRow.removeAllViews();
+        String[] labels = {"Auto", "1080p", "720p", "480p", "360p"};
+        String[] values = {"auto", "1080", "720", "480", "360"};
+        for (int i = 0; i < labels.length; i++) {
+            final String val = values[i];
+            Button b = new Button(this);
+            b.setText(labels[i]); b.setTextSize(13);
+            boolean on = chosenQuality.equals(val);
+            b.setTextColor(on ? Color.WHITE : TEXT);
+            b.setBackground(bg(on ? RED : Color.parseColor("#1C2338"), 999, BORDER));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(38));
+            lp.rightMargin = dp(7);
+            b.setLayoutParams(lp);
+            b.setPadding(dp(15), 0, dp(15), 0);
+            b.setOnClickListener(v -> { chosenQuality = val; buildQualityRow(); applyQuality(true); });
+            qualityRow.addView(b);
+        }
+        if (variantInfo.size() == 1) {
+            TextView n = tv("  This channel sends only " + variantInfo.get(0)[0] + "p", 11, MUTED, false);
+            qualityRow.addView(n);
+        }
+    }
+
+    void applyQuality(boolean announce) {
+        if (current == null) return;
+        if (chosenQuality.equals("auto")) {
+            if (announce) { status.setText("Quality: Auto — best for your internet"); playUrl(current.url); }
+            qBadge.setText("AUTO");
+            return;
+        }
+        int target = Integer.parseInt(chosenQuality);
+        if (variantUrls.isEmpty()) {
+            if (announce) Toast.makeText(this,
+                    "This channel sends one quality only — use ✨ Clarity to sharpen", Toast.LENGTH_LONG).show();
+            return;
+        }
+        int best = 0, bd = Integer.MAX_VALUE;
+        for (int i = 0; i < variantInfo.size(); i++) {
+            int h = variantInfo.get(i)[0];
+            if (h == 0) continue;
+            int d = Math.abs(h - target);
+            if (d < bd) { bd = d; best = i; }
+        }
+        spinnerBar.setVisibility(View.VISIBLE);
+        bufText.setText("Switching to " + variantInfo.get(best)[0] + "p…");
+        bufText.setVisibility(View.VISIBLE);
+        status.setText("Quality: " + variantInfo.get(best)[0] + "p");
+        playUrl(variantUrls.get(best));
+    }
+
+    /** Clarity / sharpen: contrast + colour boost on the video surface. */
+    void applyClarity() {
+        if (Build.VERSION.SDK_INT < 31) return;
+        try {
+            if (clarityIdx == 0) { video.setRenderEffect(null); return; }
+            float contrast = clarityIdx == 1 ? 1.08f : 1.16f;
+            float sat = clarityIdx == 1 ? 1.25f : 1.35f;
+            float t = (1f - contrast) / 2f * 255f;
+            ColorMatrix cm = new ColorMatrix(new float[]{
+                    contrast, 0, 0, 0, t,
+                    0, contrast, 0, 0, t,
+                    0, 0, contrast, 0, t,
+                    0, 0, 0, 1, 0});
+            ColorMatrix satM = new ColorMatrix();
+            satM.setSaturation(sat);
+            cm.postConcat(satM);
+            video.setRenderEffect(RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(cm)));
+        } catch (Exception ignored) {}
     }
 
     void load(String src) {
