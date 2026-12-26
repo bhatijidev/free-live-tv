@@ -42,3 +42,10 @@ Made with ❤️ from India
 - **Mobile gestures:** swipe up/down on the **left side** of the video for brightness, on the **right side** for volume up to **200%** (indicator shows in the middle)
 - **Double-tap seek:** left side double-tap = back, right side = forward; seconds set in Deep Edit / app Seek button (5/10/20/30/custom). Live channels only seek as far as their buffer/DVR allows
 - **Live translator (caption + voice):** 🌐 Live Translate — captions from channel subtitles when available, otherwise speech recognition via the device microphone (keep speaker near mic; headphones won't work), translated on screen, with optional TTS voice that ducks the original audio. Support varies by browser/device/channel; YouTube-grade dubbing needs a server
+- **Clean main controls + ⚙ Settings (v1.7):** only main controls stay outside (Prev/Next + Quality;
+  search/source/favorites on web). Everything setting-related — speed, screen/aspect, picture,
+  audio, screenshot, sleep, share, stats, sort, HD-only, 18+, Deep Edit, double-tap seek,
+  Live Translate — lives inside the **⚙ Settings** button at the top. All settings are saved
+  locally (browser localStorage / app SharedPreferences) and restored on load; if nothing is
+  saved (or saved data is invalid), defaults are used. "Reset all settings" restores defaults
+  while keeping favorites and channel history.

@@ -68,6 +68,17 @@ footer b{color:var(--text)}
 .cbtn.on{background:var(--red);border-color:var(--red);color:#fff}
 .panel{display:none;padding:16px;background:var(--card);border-top:1px solid var(--border)}
 .panel.show{display:block}
+.settings-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.settings-head h2{margin:0}
+.settings-head .note{flex:1;min-width:180px}
+.set-sec{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+.set-sec:first-of-type{margin-top:14px}
+.set-sec>h3{font-size:15px;margin-bottom:10px}
+.set-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.set-row label{color:var(--muted);font-size:12px;font-weight:700}
+.set-row select{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 11px;font-size:13px}
+#settingsPanel .panel{border-top:0;padding:0;background:transparent}
+#settingsPanel .panel.show{display:block}
 .panel h2{font-size:16px;margin-bottom:4px}
 .panel p{color:var(--muted);font-size:12px;margin-bottom:12px;line-height:1.6}
 .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px 22px}
@@ -203,9 +214,7 @@ footer b{color:var(--text)}
         <option value="categories/relax">World Relax</option>
       </select>
       <button class="btn" id="favToggle">★ Favorites</button>
-      <select id="sortSel" title="Sort channels"><option value="default">Sort: Default</option><option value="az">Name A–Z</option><option value="hd">HD first</option></select>
-      <button class="btn" id="hdToggle">HD only</button>
-      <button class="btn" id="adultBtn" title="Adults only section">🔞 18+</button>
+      <button class="btn" id="settingsBtn" title="All settings">⚙ Settings</button>
     </div>
   </div>
 </header>
@@ -258,27 +267,53 @@ footer b{color:var(--text)}
       <button class="cbtn" id="prevBtn" title="Previous channel">⏮ Prev</button>
       <button class="cbtn" id="nextBtn" title="Next channel">Next ⏭</button>
       <span class="note" style="font-weight:800">Quality</span><div class="qmenu" id="qMenu"></div>
-      <label>Speed <select id="speedSel"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label>
-      <label>Screen <select id="aspectSel">
-        <option value="fit">Fit (poora dikhe)</option><option value="fill">Fill (screen bhare)</option>
-        <option value="16:9">16:9</option><option value="4:3">4:3</option><option value="21:9">21:9</option>
-        <option value="stretch">Stretch</option><option value="zoom">Zoom</option></select></label>
-      <label>Picture <select id="filterSel">
-        <option value="normal">Normal</option><option value="vivid">Vivid</option><option value="cinema">Cinema</option>
-        <option value="sports">Sports</option><option value="night">Night / Eye care</option><option value="bw">Black &amp; White</option>
-      </select></label>
-      <label>Audio <select id="audioSel">
-        <option value="normal">Normal</option><option value="voice">Voice Clear</option>
-        <option value="bass">Bass Boost</option><option value="loud">Extra Loud</option><option value="night">Night (soft)</option>
-      </select></label>
-      <button class="cbtn" id="shotBtn">📸 Screenshot</button>
-      <button class="cbtn" id="sleepBtn">😴 Sleep: Off</button>
-      <button class="cbtn" id="shareBtn">🔗 Share</button>
-      <button class="cbtn" id="statsBtn">📊 Stats</button>
-      <button class="cbtn" id="trBtn">🌐 Live Translate</button>
-      <button class="cbtn" id="editBtn">🎛 Deep Edit</button>
+      <span style="flex:1"></span>
+      <span class="note">Baaki sab ⚙ Settings me hai (upar)</span>
     </div>
-    <div class="panel" id="editPanel">
+    <div class="panel" id="settingsPanel">
+      <div class="settings-head">
+        <h2>⚙ Settings</h2>
+        <span class="note">Jo bhi badloge, is device par save ho jayega. Agli baar page khulega to wahi settings milegi; save na ho to default chalega.</span>
+        <button class="cbtn" id="settingsClose">✕ Close</button>
+      </div>
+      <div class="set-sec">
+        <h3>▶ Playback &amp; Screen</h3>
+        <div class="set-row">
+          <label>Speed <select id="speedSel"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label>
+          <label>Screen <select id="aspectSel">
+            <option value="fit">Fit (poora dikhe)</option><option value="fill">Fill (screen bhare)</option>
+            <option value="16:9">16:9</option><option value="4:3">4:3</option><option value="21:9">21:9</option>
+            <option value="stretch">Stretch</option><option value="zoom">Zoom</option></select></label>
+          <label>Picture <select id="filterSel">
+            <option value="normal">Normal</option><option value="vivid">Vivid</option><option value="cinema">Cinema</option>
+            <option value="sports">Sports</option><option value="night">Night / Eye care</option><option value="bw">Black &amp; White</option>
+          </select></label>
+          <label>Audio <select id="audioSel">
+            <option value="normal">Normal</option><option value="voice">Voice Clear</option>
+            <option value="bass">Bass Boost</option><option value="loud">Extra Loud</option><option value="night">Night (soft)</option>
+          </select></label>
+        </div>
+      </div>
+      <div class="set-sec">
+        <h3>🧰 Tools</h3>
+        <div class="set-row">
+          <button class="cbtn" id="shotBtn">📸 Screenshot</button>
+          <button class="cbtn" id="sleepBtn">😴 Sleep: Off</button>
+          <button class="cbtn" id="shareBtn">🔗 Share</button>
+          <button class="cbtn" id="statsBtn">📊 Stats</button>
+          <button class="cbtn" id="fsBtn2">⛶ Fullscreen</button>
+        </div>
+      </div>
+      <div class="set-sec">
+        <h3>📺 Channels</h3>
+        <div class="set-row">
+          <label>Sort <select id="sortSel" title="Sort channels"><option value="default">Default</option><option value="az">Name A–Z</option><option value="hd">HD first</option></select></label>
+          <button class="cbtn" id="hdToggle">HD only</button>
+          <button class="cbtn" id="adultBtn" title="Adults only section">🔞 18+</button>
+        </div>
+      </div>
+      <div class="set-sec">
+    <div class="panel show" id="editPanel">
       <h2>🎛 Deep Edit — Picture &amp; Audio</h2>
       <p>Settings save automatically on this device. Audio enhancer (boost / bass / treble) needs the stream's permission —
       if sound stops after changing audio, tap <b>Reset audio</b> and sound will come back.</p>
@@ -309,9 +344,9 @@ footer b{color:var(--text)}
         <button class="cbtn" id="fsBtn">⛶ Fullscreen</button>
       </div>
     </div>
-  </div>
-
-    <div class="panel" id="trPanel" style="margin-top:14px;border:1px solid var(--border);border-radius:18px">
+      </div>
+      <div class="set-sec">
+    <div class="panel show" id="trPanel">
       <h2>🌐 Live Translator — Caption + Voice</h2>
       <p id="trNote">Caption pehle channel ke apne subtitles se aayega (agar channel deta hai). Subtitles na hon to
       browser ki speech recognition mic se sunegi — phone/laptop ka mic speaker ke paas rakho, headphones par ye kaam nahi karega.
@@ -336,6 +371,16 @@ footer b{color:var(--text)}
       </div>
       <div class="status show" id="trStatus" style="margin-top:14px;border-radius:12px">Translator band hai. Upar se ON karo.</div>
     </div>
+      </div>
+      <div class="set-sec">
+        <h3>↺ Reset</h3>
+        <div class="set-row">
+          <button class="cbtn" id="resetSettings">Reset all settings to default</button>
+          <span class="note">Favorites aur channel history bachegi, sirf settings default ho jayegi.</span>
+        </div>
+      </div>
+    </div>
+  </div>
   <div class="adultbar" id="adultBar"><span>🔞 <b>18+ section is open.</b> Adults only. It locks again when you reload or tap Lock.</span><span style="flex:1"></span><button class="cbtn" id="adultLock">🔒 Lock 18+</button></div>
   <div class="chips" id="chips"></div>
   <div class="count" id="count">Loading channels…</div>
@@ -377,14 +422,15 @@ let all=[],view=[],cat='All',favOnly=false,shown=0,current=null,hls=null;
 const PAGE=96;
 let hdOnly=false;
 let adultMode=false;
-let workingUrls=new Set(JSON.parse(localStorage.getItem('fltv_working')||'[]'));
-let deadUrls=new Set(JSON.parse(localStorage.getItem('fltv_dead')||'[]'));
+function safeParse(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v==null?fallback:v}catch(e){return fallback}}
+let workingUrls=new Set(safeParse('fltv_working',[]));
+let deadUrls=new Set(safeParse('fltv_dead',[]));
 let attemptUrls=[],attemptIdx=0,autoSkipCount=0,recoverTried=false;
 function saveHealth(){localStorage.setItem('fltv_working',JSON.stringify([...workingUrls].slice(-500)));localStorage.setItem('fltv_dead',JSON.stringify([...deadUrls].slice(-500)))}
 function markWorking(u){workingUrls.add(u);deadUrls.delete(u);saveHealth()}
 function markDead(u){deadUrls.add(u);workingUrls.delete(u);saveHealth()}
 function healthRank(c){return workingUrls.has(c.url)?0:deadUrls.has(c.url)?2:1}
-let favs=new Set(JSON.parse(localStorage.getItem('fltv_favs')||'[]'));
+let favs=new Set(safeParse('fltv_favs',[]));
 $('yr').textContent=new Date().getFullYear();
 
 function saveFavs(){localStorage.setItem('fltv_favs',JSON.stringify([...favs]))}
@@ -428,7 +474,7 @@ function buildChips(){
   const cats=['All',...Object.keys(counts).sort((a,b)=>counts[b]-counts[a])];
   if(!cats.includes(cat))cat='All';
   chipsEl.innerHTML=cats.map(c=>'<button class="chip'+(c===cat?' on':'')+'" data-cat="'+c.replace(/"/g,'&quot;')+'">'+c+(c==='All'?'':' <small>'+counts[c]+'</small>')+'</button>').join('');
-  chipsEl.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;buildChips();apply()});
+  chipsEl.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;settings.cat=cat;saveSettings();buildChips();apply()});
 }
 
 function apply(){
@@ -548,16 +594,44 @@ $('nowFav').onclick=()=>{
   favs.has(current.url)?favs.delete(current.url):favs.add(current.url);
   saveFavs();$('nowFav').classList.toggle('on',favs.has(current.url));apply();
 };
-$('favToggle').onclick=()=>{favOnly=!favOnly;$('favToggle').classList.toggle('on',favOnly);apply()};
+$('favToggle').onclick=()=>{favOnly=!favOnly;settings.favOnly=favOnly;saveSettings();$('favToggle').classList.toggle('on',favOnly);apply()};
 let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(apply,180)};
-$('src').onchange=e=>{adultMode=false;$('adultBar').classList.remove('show');cat='All';load(e.target.value)};
+$('src').onchange=e=>{adultMode=false;$('adultBar').classList.remove('show');cat='All';settings.source=e.target.value;settings.cat='All';saveSettings();load(e.target.value)};
 $('pipBtn').onclick=async()=>{try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else await video.requestPictureInPicture()}catch(e){setStatus('Mini player is not supported in this browser.')}};
 
 
 /* ---------- Controls: quality, filters, audio enhancer, deep edit ---------- */
-const settings=Object.assign({bright:100,contrast:100,sat:100,hue:0,warm:0,sharp:0,gain:100,bass:0,treble:0,filter:'normal',audio:'normal',aspect:'fit',speed:'1',masterVol:100,seekSec:10,seekCustom:15,trOn:false,trVoice:false,trSrc:'en',trDst:'hi',trRate:100,trVol:100},
-  JSON.parse(localStorage.getItem('fltv_settings')||'{}'));
-function saveSettings(){localStorage.setItem('fltv_settings',JSON.stringify(settings))}
+const DEFAULT_SETTINGS={bright:100,contrast:100,sat:100,hue:0,warm:0,sharp:0,gain:100,bass:0,treble:0,
+  filter:'normal',audio:'normal',aspect:'fit',speed:'1',masterVol:100,muted:false,seekSec:10,seekCustom:15,
+  trOn:false,trVoice:false,trSrc:'en',trDst:'hi',trRate:100,trVol:100,
+  quality:'auto',sort:'default',hdOnly:false,favOnly:false,source:'countries/in',cat:'All',sleepMin:0,statsOn:false};
+const SETTING_RANGES={bright:[10,160],contrast:[40,180],sat:[0,220],hue:[-90,90],warm:[0,80],sharp:[0,100],
+  gain:[0,250],bass:[-15,15],treble:[-15,15],masterVol:[0,200],seekCustom:[1,120],trRate:[50,150],trVol:[0,100]};
+const SETTING_ENUMS={filter:['normal','vivid','cinema','sports','night','bw','custom'],
+  audio:['normal','voice','bass','loud','night','custom'],aspect:['fit','fill','16:9','4:3','21:9','stretch','zoom','contain','cover'],
+  speed:['0.75','1','1.25','1.5','2'],quality:['auto','1080','720','480','360'],sort:['default','az','hd'],
+  sleepMin:[0,15,30,60,120]};
+function loadSettings(){
+  const saved=safeParse('fltv_settings',{});
+  const out=Object.assign({},DEFAULT_SETTINGS);
+  if(saved&&typeof saved==='object'){
+    for(const k of Object.keys(DEFAULT_SETTINGS)){
+      const v=saved[k];if(v===undefined)continue;
+      if(k in SETTING_RANGES){const n=+v;if(isFinite(n))out[k]=Math.max(SETTING_RANGES[k][0],Math.min(SETTING_RANGES[k][1],n));}
+      else if(k in SETTING_ENUMS){if(SETTING_ENUMS[k].includes(v))out[k]=v;}
+      else if(typeof DEFAULT_SETTINGS[k]==='boolean'){if(typeof v==='boolean')out[k]=v;}
+      else if(k==='seekSec'){if(v==='custom'||[5,10,20,30].includes(+v))out[k]=v==='custom'?'custom':+v;}
+      else if(typeof v==='string'&&v)out[k]=v;
+    }
+  }
+  // purani quality key se migrate, agar settings me quality save nahi hai
+  if(!(saved&&saved.quality)){const q=localStorage.getItem('fltv_quality');
+    if(SETTING_ENUMS.quality.includes(q))out.quality=q;}
+  return out;
+}
+const settings=loadSettings();
+hdOnly=settings.hdOnly;favOnly=settings.favOnly;cat=settings.cat||'All';
+function saveSettings(){try{localStorage.setItem('fltv_settings',JSON.stringify(settings));localStorage.setItem('fltv_quality',settings.quality)}catch(e){}}
 const ASPECTS=[['fit','Fit','Poora video, kaale kinare'],['fill','Fill','Screen bhare, kinare kate'],['16:9','16:9','Widescreen'],['4:3','4:3','Purana TV'],['21:9','21:9','Cinema'],['stretch','Stretch','Kheench kar bhare'],['zoom','Zoom','Bada karke bhare']];
 if(localStorage.getItem('fltv_aspect_v2')!=='1'){
   if(settings.aspect==='contain')settings.aspect='fit';
@@ -612,7 +686,18 @@ $('filterSel').onchange=e=>{
 $('aspectSel').onchange=e=>setAspect(e.target.value);
 $('speedSel').onchange=e=>{settings.speed=e.target.value;video.playbackRate=+e.target.value;saveSettings()};
 $('resetPic').onclick=()=>{Object.assign(settings,{bright:100,contrast:100,sat:100,hue:0,warm:0,sharp:0,filter:'normal'});$('filterSel').value='normal';setSliders();applyPicture();saveSettings()};
-$('editBtn').onclick=()=>{$('editPanel').classList.toggle('show');$('editBtn').classList.toggle('on')};
+function toggleSettings(force){
+  const open=force!==undefined?force:!$('settingsPanel').classList.contains('show');
+  $('settingsPanel').classList.toggle('show',open);
+  $('settingsBtn').classList.toggle('on',open);
+  if(open)$('settingsPanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+$('settingsBtn').onclick=()=>toggleSettings();
+$('settingsClose').onclick=()=>toggleSettings(false);
+$('resetSettings').onclick=()=>{
+  try{localStorage.removeItem('fltv_settings');localStorage.removeItem('fltv_quality')}catch(e){}
+  location.reload();
+};
 async function toggleFullscreen(){
   try{
     if(document.fullscreenElement){await document.exitFullscreen();return}
@@ -624,6 +709,7 @@ async function toggleFullscreen(){
   setTimeout(layoutVideo,80);
 }
 $('fsBtn').onclick=toggleFullscreen;
+$('fsBtn2').onclick=toggleFullscreen;
 document.addEventListener('fullscreenchange',()=>{setTimeout(layoutVideo,50);showOverlay&&showOverlay();
   const f=$('ovFull');if(f)f.textContent=document.fullscreenElement?'🗗':'⛶';});
 window.addEventListener('resize',layoutVideo);
@@ -680,7 +766,7 @@ $('resetAudio').onclick=()=>{
 
 /* Quality control — clear menu: Auto / 1080p / 720p / 480p / 360p */
 const QTARGETS=[1080,720,480,360];
-let chosenQ=localStorage.getItem('fltv_quality')||'auto';
+let chosenQ=settings.quality||'auto';
 function nearestLevel(target){
   if(!hls||!hls.levels||!hls.levels.length)return -2;
   let best=-2,bd=1e9;
@@ -715,7 +801,7 @@ function fillQuality(){
   applyChosenQuality();updateQBadge();
 }
 function setQuality(val){
-  chosenQ=val;localStorage.setItem('fltv_quality',val);
+  chosenQ=val;settings.quality=val;saveSettings();
   applyChosenQuality();fillQualityButtons();updateQBadge();updateStats();
   setStatus(val==='auto'?'Quality: <b>Auto</b> — best for your internet.':'Quality: <b>'+val+'p</b> selected.');
 }
@@ -761,15 +847,19 @@ $('shotBtn').onclick=()=>{
       a.download=(current?current.name:'live-tv')+'.png';a.click()},'image/png');
   }catch(e){setStatus('<b>Screenshot blocked</b> by this broadcaster in the browser.')}
 };
-let sleepTimer=null;const SLEEP=[0,15,30,60,120];let sleepIdx=0;
-$('sleepBtn').onclick=()=>{
-  sleepIdx=(sleepIdx+1)%SLEEP.length;const m=SLEEP[sleepIdx];
+let sleepTimer=null;const SLEEP=[0,15,30,60,120];
+function applySleep(m){
+  settings.sleepMin=m;saveSettings();
   clearTimeout(sleepTimer);
   $('sleepBtn').textContent='😴 Sleep: '+(m?m+' min':'Off');
   $('sleepBtn').classList.toggle('on',!!m);
   if(m)sleepTimer=setTimeout(()=>{video.pause();setStatus('Sleep timer: playback paused. Good night 🌙')},m*60000);
+}
+$('sleepBtn').onclick=()=>{
+  const i=SLEEP.indexOf(settings.sleepMin);
+  applySleep(SLEEP[(i+1)%SLEEP.length]);
 };
-let statsOn=false;
+let statsOn=!!settings.statsOn;
 function updateStats(){
   if(!statsOn)return;
   const buf=video.buffered.length?(video.buffered.end(video.buffered.length-1)-video.currentTime):0;
@@ -780,18 +870,18 @@ function updateStats(){
     (hls&&hls.bandwidthEstimate?'<br>Bandwidth: '+Math.round(hls.bandwidthEstimate/1000)+' kbps':'')+
     '<br>Buffer: '+buf.toFixed(1)+'s'+(q?'<br>Dropped frames: '+q.droppedVideoFrames:'');
 }
-$('statsBtn').onclick=()=>{statsOn=!statsOn;$('stats').classList.toggle('show',statsOn);$('statsBtn').classList.toggle('on',statsOn);updateStats()};
+$('statsBtn').onclick=()=>{statsOn=!statsOn;settings.statsOn=statsOn;saveSettings();$('stats').classList.toggle('show',statsOn);$('statsBtn').classList.toggle('on',statsOn);updateStats()};
 setInterval(updateStats,1000);
 
 /* Sort / HD filter / keyboard */
-$('sortSel').onchange=apply;
-$('hdToggle').onclick=()=>{hdOnly=!hdOnly;$('hdToggle').classList.toggle('on',hdOnly);apply()};
+$('sortSel').onchange=()=>{settings.sort=$('sortSel').value;saveSettings();apply()};
+$('hdToggle').onclick=()=>{hdOnly=!hdOnly;settings.hdOnly=hdOnly;saveSettings();$('hdToggle').classList.toggle('on',hdOnly);apply()};
 document.addEventListener('keydown',e=>{
   if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
   if(e.key==='ArrowRight')stepChannel(1);
   if(e.key==='ArrowLeft')stepChannel(-1);
   if(e.key==='f'||e.key==='F')$('fsBtn').click();
-  if(e.key==='m'||e.key==='M')video.muted=!video.muted;
+  if(e.key==='m'||e.key==='M'){video.muted=!video.muted;settings.muted=video.muted;saveSettings();syncOv()}
 });
 
 /* Player polish: buffering spinner, big play, buffer bar */
@@ -854,7 +944,7 @@ function lockAdult(){
   $('adultBar').classList.remove('show');
   $('adultBtn').textContent='🔞 18+';$('adultBtn').classList.remove('on');
   if(current&&/adult|xxx/i.test(current.cat)){video.pause();current=null;$('nowName').textContent='Pick a channel below 👇'}
-  cat='All';load($('src').value);
+  cat='All';settings.cat='All';saveSettings();load($('src').value);
 }
 $('adultLock').onclick=lockAdult;
 
@@ -895,7 +985,7 @@ $('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')showOverlay
 $('ovPlay').onclick=()=>{video.paused?video.play().catch(()=>{}):video.pause();showOverlay(true);setTimeout(syncOv,60)};
 $('ovPrev').onclick=()=>{stepChannel(-1);showOverlay()};
 $('ovNext').onclick=()=>{stepChannel(1);showOverlay()};
-$('ovMute').onclick=()=>{video.muted=!video.muted;syncOv();showOverlay()};
+$('ovMute').onclick=()=>{video.muted=!video.muted;settings.muted=video.muted;saveSettings();syncOv();showOverlay()};
 $('ovVol').oninput=e=>{setMasterVolume(+e.target.value);showOverlay(true)};
 $('ovQuality').onclick=e=>{e.stopPropagation();buildQPop();$('aPop').classList.remove('show');$('qPop').classList.toggle('show');showOverlay(true)};
 function buildAPop(){
@@ -940,7 +1030,7 @@ function setMasterVolume(pct){
   pct=Math.max(0,Math.min(200,Math.round(pct)));
   settings.masterVol=pct;
   video.volume=Math.min(1,pct/100);
-  video.muted=pct===0;
+  video.muted=pct===0;settings.muted=video.muted;
   settings.gain=Math.max(100,pct); // 100-200% via audio enhancer boost
   setSliders();applyAudio();saveSettings();syncOv();
 }
@@ -1162,9 +1252,9 @@ function syncTrUi(){
   $('trSrc').value=settings.trSrc;$('trDst').value=settings.trDst;
   $('trRate').value=settings.trRate;$('vTrRate').textContent=((settings.trRate||100)/100).toFixed(1)+'x';
   $('trVol').value=settings.trVol;$('vTrVol').textContent=settings.trVol+'%';
-  $('trBtn').classList.toggle('on',!!settings.trOn);
+  $('settingsBtn').classList.toggle('on',$('settingsPanel').classList.contains('show'));
 }
-$('trBtn').onclick=()=>{$('trPanel').classList.toggle('show');$('trBtn').classList.toggle('on',$('trPanel').classList.contains('show')||!!settings.trOn)};
+
 $('trOn').onchange=e=>{settings.trOn=e.target.checked;saveSettings();syncTrUi();
   if(settings.trOn)startTranslator();else stopTranslator();};
 $('trVoice').onchange=e=>{settings.trVoice=e.target.checked;saveSettings();
@@ -1179,11 +1269,20 @@ video.addEventListener('loadedmetadata',()=>{if(settings.trOn)attachSubtitleTrac
 syncTrUi();
 if(settings.trOn)trSetStatus('Translator ON tha — channel chalate hi caption shuru hoga. Mic permission maange to Allow karo.');
 
-/* Restore saved settings */
+/* Restore saved settings (local mile to wahi, warna default) */
 $('filterSel').value=FILTERS[settings.filter]?settings.filter:'normal';
 $('audioSel').value=AUDIO[settings.audio]?settings.audio:'normal';
 $('aspectSel').value=settings.aspect;$('speedSel').value=settings.speed;
-setSliders();applyPicture();layoutVideo();
+video.playbackRate=+settings.speed||1;
+$('sortSel').value=settings.sort;
+$('hdToggle').classList.toggle('on',hdOnly);
+$('favToggle').classList.toggle('on',favOnly);
+if([...$('src').options].some(o=>o.value===settings.source))$('src').value=settings.source;
+if(settings.muted)video.muted=true;
+$('stats').classList.toggle('show',statsOn);
+$('statsBtn').classList.toggle('on',statsOn);
+applySleep(settings.sleepMin||0);
+setSliders();applyPicture();layoutVideo();syncOv();
 
 const _params=new URLSearchParams(location.search);
 const _src=_params.get('src');

@@ -138,7 +138,9 @@ public class MainActivity extends Activity {
     LinearLayout overlayBar; TextView ovTitle; Button ovPlayBtn, adultBtn;
     FrameLayout playerBox; LinearLayout headerBar, nowBar; View statusBar;
     HorizontalScrollView qualityScroll, ctlScroll;
+    Button settingsBtn;
     Button ovAspectBtn, aspectBtn;
+    int sourceIdx = 0;
     String aspectMode = "fit";
     int videoW = 0, videoH = 0;
     final String[][] ASPECTS = {{"fit","Fit","Poora video, kaale kinare"},{"fill","Fill","Screen bhare, kinare kate"},
@@ -186,6 +188,8 @@ public class MainActivity extends Activity {
 
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
 
+    static int clamp(int v, int lo, int hi) { return Math.max(lo, Math.min(hi, v)); }
+
     GradientDrawable bg(int color, int radius, int stroke) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color); g.setCornerRadius(dp(radius));
@@ -206,12 +210,28 @@ public class MainActivity extends Activity {
         favs.addAll(prefs.getStringSet("favs", new HashSet<>()));
         workingUrls.addAll(prefs.getStringSet("working", new HashSet<>()));
         deadUrls.addAll(prefs.getStringSet("dead", new HashSet<>()));
-        seekSec = prefs.getInt("seekSec", 10);
+        seekSec = Math.max(1, Math.min(120, prefs.getInt("seekSec", 10)));
         trSrc = prefs.getString("trSrc", "en"); trDst = prefs.getString("trDst", "hi");
         trVoice = prefs.getBoolean("trVoice", false);
         aspectMode = prefs.getString("aspect", "fit");
+        boolean aspectOk = false;
+        for (String[] a : ASPECTS) if (a[0].equals(aspectMode)) aspectOk = true;
+        if (!aspectOk) aspectMode = "fit";
+        // Settings: local save mile to wahi, warna default
+        audioPreset = clamp(prefs.getInt("audioPreset", 0), 0, AUDIO_NAMES.length - 1);
+        clarityIdx = clamp(prefs.getInt("clarityIdx", 0), 0, CLARITY.length - 1);
+        sleepIdx = clamp(prefs.getInt("sleepIdx", 0), 0, 4);
+        brightIdx = clamp(prefs.getInt("brightIdx", 0), 0, 3);
+        chosenQuality = prefs.getString("quality", "auto");
+        if (!chosenQuality.matches("auto|1080|720|480|360")) chosenQuality = "auto";
+        hdOnly = prefs.getBoolean("hdOnly", false);
+        sortAz = prefs.getBoolean("sortAz", false);
+        favOnly = prefs.getBoolean("favOnly", false);
+        sourceIdx = clamp(prefs.getInt("sourceIdx", 0), 0, SOURCES.length - 1);
+        cat = prefs.getString("cat", "All");
+        volumePercent = clamp(prefs.getInt("volumePercent", -1), -1, 200);
         buildUi();
-        load(SOURCES[0][1]);
+        load(SOURCES[sourceIdx][1]);
     }
 
     void buildUi() {
@@ -232,6 +252,11 @@ public class MainActivity extends Activity {
         header.addView(title);
         TextView live = tv("  ● LIVE", 12, Color.parseColor("#FF6B73"), true);
         header.addView(live);
+        View hSp = new View(this);
+        header.addView(hSp, new LinearLayout.LayoutParams(0, 1, 1));
+        settingsBtn = smallBtn("⚙ Settings");
+        settingsBtn.setOnClickListener(v -> showSettings());
+        header.addView(settingsBtn);
         root.addView(header);
 
         // Player
@@ -299,11 +324,12 @@ public class MainActivity extends Activity {
         playerBox.addView(seekInd, skp);
         seekInd.setVisibility(View.GONE);
         audioMgr = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        if (audioMgr != null) {
+        if (audioMgr != null && volumePercent < 0) {
             int maxV = audioMgr.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
             int curV = audioMgr.getStreamVolume(AudioManager.STREAM_MUSIC);
             volumePercent = maxV > 0 ? Math.round(curV * 100f / maxV) : 100;
         }
+        if (volumePercent < 0) volumePercent = 100;
         // YouTube-style overlay controller on the video
         LinearLayout ovTop = new LinearLayout(this);
         ovTop.setOrientation(LinearLayout.HORIZONTAL);
@@ -453,65 +479,19 @@ public class MainActivity extends Activity {
         root.addView(qScroll);
         buildQualityRow();
 
-        // Playback controls: prev/next, audio enhancer, sleep, brightness
+        // Main controls only: Prev / Next (baaki sab ⚙ Settings me, upar)
         LinearLayout ctl = new LinearLayout(this);
         ctl.setOrientation(LinearLayout.HORIZONTAL);
+        ctl.setGravity(Gravity.CENTER_VERTICAL);
         ctl.setPadding(dp(12), dp(4), dp(12), dp(4));
-        Button prev = smallBtn("⏮");
+        Button prev = smallBtn("⏮ Prev");
         prev.setOnClickListener(v -> stepChannel(-1));
         ctl.addView(prev);
-        Button next = smallBtn("⏭");
+        Button next = smallBtn("Next ⏭");
         next.setOnClickListener(v -> stepChannel(1));
         ctl.addView(next);
-        Button audioBtn = smallBtn("🎚 Audio: Normal");
-        audioBtn.setOnClickListener(v -> {
-            audioPreset = (audioPreset + 1) % AUDIO_NAMES.length;
-            audioBtn.setText("🎚 Audio: " + AUDIO_NAMES[audioPreset]);
-            applyAudio();
-        });
-        ctl.addView(audioBtn);
-        Button clarityBtn = smallBtn("✨ Clarity: Off");
-        clarityBtn.setOnClickListener(v -> {
-            clarityIdx = (clarityIdx + 1) % CLARITY.length;
-            clarityBtn.setText("✨ Clarity: " + CLARITY[clarityIdx]);
-            applyClarity();
-            Toast.makeText(this, clarityIdx == 0 ? "Clarity off" :
-                    "Clarity " + CLARITY[clarityIdx] + " on — picture sharper & richer", Toast.LENGTH_SHORT).show();
-        });
-        ctl.addView(clarityBtn);
-        Button sleepBtn = smallBtn("😴 Sleep");
-        int[] sleepMins = {0, 15, 30, 60, 120};
-        sleepBtn.setOnClickListener(v -> {
-            sleepIdx = (sleepIdx + 1) % sleepMins.length;
-            int m = sleepMins[sleepIdx];
-            sleepBtn.setText(m == 0 ? "😴 Sleep" : "😴 " + m + "m");
-            if (sleepRunnable != null) handler.removeCallbacks(sleepRunnable);
-            if (m > 0) {
-                sleepRunnable = () -> { if (mp != null) try { mp.pause(); } catch (Exception ignored) {} Toast.makeText(this, "Sleep timer: paused. Good night 🌙", Toast.LENGTH_LONG).show(); };
-                handler.postDelayed(sleepRunnable, m * 60000L);
-                Toast.makeText(this, "Sleep in " + m + " minutes", Toast.LENGTH_SHORT).show();
-            }
-        });
-        ctl.addView(sleepBtn);
-        Button brightBtn = smallBtn("☀");
-        float[] brights = {-1f, 0.35f, 0.65f, 1f};
-        brightBtn.setOnClickListener(v -> {
-            brightIdx = (brightIdx + 1) % brights.length;
-            android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
-            lp.screenBrightness = brights[brightIdx];
-            getWindow().setAttributes(lp);
-            Toast.makeText(this, brightIdx == 0 ? "Brightness: Auto" : "Brightness: " + (int) (brights[brightIdx] * 100) + "%", Toast.LENGTH_SHORT).show();
-        });
-        ctl.addView(brightBtn);
-        aspectBtn = smallBtn("📐 " + aspectLabel());
-        aspectBtn.setOnClickListener(v -> showAspectMenu());
-        ctl.addView(aspectBtn);
-        Button seekBtn = smallBtn("⏪ Seek " + seekSec + "s");
-        seekBtn.setOnClickListener(v -> showSeekSettings(seekBtn));
-        ctl.addView(seekBtn);
-        Button trBtn = smallBtn("🌐 Translate");
-        trBtn.setOnClickListener(v -> showTranslateSettings(trBtn));
-        ctl.addView(trBtn);
+        TextView ctlNote = tv("   Baaki sab ⚙ Settings me hai", 12, MUTED, false);
+        ctl.addView(ctlNote);
         HorizontalScrollView ctlScroll = new HorizontalScrollView(this); this.ctlScroll = ctlScroll;
         ctlScroll.setHorizontalScrollBarEnabled(false);
         ctlScroll.addView(ctl);
@@ -543,37 +523,29 @@ public class MainActivity extends Activity {
         ArrayAdapter<String> sa = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, names);
         sa.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         src.setAdapter(sa);
+        src.setSelection(sourceIdx);
         src.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             boolean first = true;
             public void onItemSelected(AdapterView<?> p, View v, int i, long id) {
                 if (first) { first = false; return; }
-                cat = "All"; load(SOURCES[i][1]);
+                adultMode = false;
+                sourceIdx = i; cat = "All";
+                prefs.edit().putInt("sourceIdx", i).putString("cat", "All").apply();
+                load(SOURCES[i][1]);
             }
             public void onNothingSelected(AdapterView<?> p) {}
         });
         controls.addView(src);
         favToggleBtn = smallBtn("★ Fav");
+        favToggleBtn.setTextColor(favOnly ? GOLD : TEXT);
         favToggleBtn.setOnClickListener(v -> {
             favOnly = !favOnly;
+            prefs.edit().putBoolean("favOnly", favOnly).apply();
             favToggleBtn.setTextColor(favOnly ? GOLD : TEXT);
             apply();
         });
         controls.addView(favToggleBtn);
         body.addView(controls);
-        LinearLayout controls2 = new LinearLayout(this);
-        controls2.setOrientation(LinearLayout.HORIZONTAL);
-        controls2.setPadding(dp(12), dp(2), dp(12), dp(2));
-        Button hdBtn = smallBtn("HD only");
-        hdBtn.setOnClickListener(v -> { hdOnly = !hdOnly; hdBtn.setTextColor(hdOnly ? GOLD : TEXT); apply(); });
-        controls2.addView(hdBtn);
-        Button sortBtn = smallBtn("Sort: Default");
-        sortBtn.setOnClickListener(v -> { sortAz = !sortAz; sortBtn.setText(sortAz ? "Sort: A–Z" : "Sort: Default"); apply(); });
-        controls2.addView(sortBtn);
-        adultBtn = smallBtn("🔞 18+");
-        adultBtn.setOnClickListener(v -> { if (adultMode) lockAdult(); else showAgeConfirm(); });
-        controls2.addView(adultBtn);
-        body.addView(controls2);
-
         // Category chips
         HorizontalScrollView hsv = new HorizontalScrollView(this);
         hsv.setHorizontalScrollBarEnabled(false);
@@ -604,6 +576,161 @@ public class MainActivity extends Activity {
 
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
+        // Saved settings apply karo (na mile to default upar set hai)
+        applyBrightness();
+        applyClarity();
+        scheduleSleep();
+        setVolumePercent(volumePercent);
+    }
+
+    /* ---------- ⚙ Settings: sab setting-related cheezein ek jagah ---------- */
+    final int[] SLEEP_MINS = {0, 15, 30, 60, 120};
+    final float[] BRIGHTS = {-1f, 0.35f, 0.65f, 1f};
+
+    void applyBrightness() {
+        android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.screenBrightness = BRIGHTS[clamp(brightIdx, 0, BRIGHTS.length - 1)];
+        getWindow().setAttributes(lp);
+    }
+
+    void scheduleSleep() {
+        if (sleepRunnable != null) handler.removeCallbacks(sleepRunnable);
+        int m = SLEEP_MINS[clamp(sleepIdx, 0, SLEEP_MINS.length - 1)];
+        if (m > 0) {
+            sleepRunnable = () -> { if (mp != null) try { mp.pause(); } catch (Exception ignored) {}
+                Toast.makeText(this, "Sleep timer: paused. Good night 🌙", Toast.LENGTH_LONG).show(); };
+            handler.postDelayed(sleepRunnable, m * 60000L);
+        }
+    }
+
+    Button settingRow(LinearLayout box, String label) {
+        Button b = new Button(this);
+        b.setText(label); b.setTextColor(TEXT); b.setTextSize(15);
+        b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        b.setBackground(bg(Color.parseColor("#1C2338"), 12, BORDER));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+        lp.topMargin = dp(8);
+        b.setLayoutParams(lp);
+        b.setPadding(dp(16), 0, dp(16), 0);
+        box.addView(b);
+        return b;
+    }
+
+    TextView settingHead(LinearLayout box, String label) {
+        TextView t = tv(label, 14, GOLD, true);
+        t.setPadding(0, dp(18), 0, dp(2));
+        box.addView(t);
+        return t;
+    }
+
+    void showSettings() {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(6), dp(18), dp(18));
+        box.setBackgroundColor(BG);
+        scroll.addView(box);
+        TextView note = tv("Jo bhi badloge, phone me save ho jayega. Agli baar app khulega to wahi settings milegi; save na ho to default chalega.", 13, MUTED, false);
+        box.addView(note);
+
+        settingHead(box, "▶ Playback & Screen");
+        Button qBtn = settingRow(box, "Quality: " + (chosenQuality.equals("auto") ? "Auto" : chosenQuality + "p"));
+        qBtn.setOnClickListener(v -> showQualityMenu());
+        Button audioBtn = settingRow(box, "🎚 Audio: " + AUDIO_NAMES[audioPreset]);
+        audioBtn.setOnClickListener(v -> {
+            audioPreset = (audioPreset + 1) % AUDIO_NAMES.length;
+            prefs.edit().putInt("audioPreset", audioPreset).apply();
+            audioBtn.setText("🎚 Audio: " + AUDIO_NAMES[audioPreset]);
+            applyAudio();
+        });
+        Button clarityBtn = settingRow(box, "✨ Clarity: " + CLARITY[clarityIdx]);
+        clarityBtn.setOnClickListener(v -> {
+            clarityIdx = (clarityIdx + 1) % CLARITY.length;
+            prefs.edit().putInt("clarityIdx", clarityIdx).apply();
+            clarityBtn.setText("✨ Clarity: " + CLARITY[clarityIdx]);
+            applyClarity();
+        });
+        aspectBtn = settingRow(box, "📐 Screen / Aspect: " + aspectLabel());
+        aspectBtn.setOnClickListener(v -> showAspectMenu());
+        Button brightBtn = settingRow(box, "☀ Brightness: " + (brightIdx == 0 ? "Auto" : (int) (BRIGHTS[brightIdx] * 100) + "%"));
+        brightBtn.setOnClickListener(v -> {
+            brightIdx = (brightIdx + 1) % BRIGHTS.length;
+            prefs.edit().putInt("brightIdx", brightIdx).apply();
+            applyBrightness();
+            brightBtn.setText("☀ Brightness: " + (brightIdx == 0 ? "Auto" : (int) (BRIGHTS[brightIdx] * 100) + "%"));
+        });
+        Button seekBtn = settingRow(box, "⏪ Double-tap seek: " + seekSec + "s");
+        seekBtn.setOnClickListener(v -> showSeekSettings(seekBtn));
+        Button trBtn = settingRow(box, trOn ? "🌐 Live Translate ●" : "🌐 Live Translate");
+        if (trOn) trBtn.setTextColor(GOLD);
+        trBtn.setOnClickListener(v -> showTranslateSettings(trBtn));
+        Button sleepBtn = settingRow(box, "😴 Sleep: " + (SLEEP_MINS[sleepIdx] == 0 ? "Off" : SLEEP_MINS[sleepIdx] + " min"));
+        sleepBtn.setOnClickListener(v -> {
+            sleepIdx = (sleepIdx + 1) % SLEEP_MINS.length;
+            prefs.edit().putInt("sleepIdx", sleepIdx).apply();
+            scheduleSleep();
+            sleepBtn.setText("😴 Sleep: " + (SLEEP_MINS[sleepIdx] == 0 ? "Off" : SLEEP_MINS[sleepIdx] + " min"));
+            if (SLEEP_MINS[sleepIdx] > 0)
+                Toast.makeText(this, "Sleep in " + SLEEP_MINS[sleepIdx] + " minutes", Toast.LENGTH_SHORT).show();
+        });
+
+        settingHead(box, "📺 Channels");
+        Button hdBtn = settingRow(box, "HD only: " + (hdOnly ? "ON" : "OFF"));
+        hdBtn.setOnClickListener(v -> {
+            hdOnly = !hdOnly;
+            prefs.edit().putBoolean("hdOnly", hdOnly).apply();
+            hdBtn.setText("HD only: " + (hdOnly ? "ON" : "OFF"));
+            apply();
+        });
+        Button sortBtn = settingRow(box, "Sort: " + (sortAz ? "Name A–Z" : "Default"));
+        sortBtn.setOnClickListener(v -> {
+            sortAz = !sortAz;
+            prefs.edit().putBoolean("sortAz", sortAz).apply();
+            sortBtn.setText("Sort: " + (sortAz ? "Name A–Z" : "Default"));
+            apply();
+        });
+        Button favBtn2 = settingRow(box, "★ Favorites only: " + (favOnly ? "ON" : "OFF"));
+        favBtn2.setOnClickListener(v -> {
+            favOnly = !favOnly;
+            prefs.edit().putBoolean("favOnly", favOnly).apply();
+            favBtn2.setText("★ Favorites only: " + (favOnly ? "ON" : "OFF"));
+            if (favToggleBtn != null) favToggleBtn.setTextColor(favOnly ? GOLD : TEXT);
+            apply();
+        });
+        adultBtn = settingRow(box, adultMode ? "🔒 Lock 18+" : "🔞 18+ section");
+        adultBtn.setOnClickListener(v -> { if (adultMode) lockAdult(); else showAgeConfirm(); });
+
+        settingHead(box, "↺ Reset");
+        Button resetBtn = settingRow(box, "Reset all settings to default");
+        resetBtn.setOnClickListener(v -> resetSettings());
+
+        new AlertDialog.Builder(this)
+                .setTitle("⚙ Settings")
+                .setView(scroll)
+                .setPositiveButton("Done", null)
+                .show();
+    }
+
+    void resetSettings() {
+        // Favorites / working-offline history / 18+ PIN bacha rahega, sirf settings default
+        prefs.edit()
+                .remove("audioPreset").remove("clarityIdx").remove("sleepIdx").remove("brightIdx")
+                .remove("quality").remove("hdOnly").remove("sortAz").remove("favOnly")
+                .remove("sourceIdx").remove("cat").remove("volumePercent")
+                .remove("aspect").remove("seekSec")
+                .remove("trSrc").remove("trDst").remove("trVoice")
+                .apply();
+        audioPreset = 0; clarityIdx = 0; sleepIdx = 0; brightIdx = 0;
+        chosenQuality = "auto"; hdOnly = false; sortAz = false; favOnly = false;
+        sourceIdx = 0; cat = "All"; aspectMode = "fit"; seekSec = 10;
+        trSrc = "en"; trDst = "hi"; trVoice = false;
+        applyBrightness(); applyClarity(); scheduleSleep(); applyAudio(); applyAspect();
+        buildQualityRow();
+        if (ovAspectBtn != null) ovAspectBtn.setText(aspectLabel());
+        if (favToggleBtn != null) favToggleBtn.setTextColor(TEXT);
+        load(SOURCES[0][1]);
+        Toast.makeText(this, "Settings default ho gayi", Toast.LENGTH_LONG).show();
     }
 
     Button smallBtn(String s) {
@@ -669,7 +796,7 @@ public class MainActivity extends Activity {
                 if (w < 4) {
                     seekSec = new int[]{5, 10, 20, 30}[w];
                     prefs.edit().putInt("seekSec", seekSec).apply();
-                    btn.setText("⏪ Seek " + seekSec + "s");
+                    btn.setText("⏪ Double-tap seek: " + seekSec + "s");
                     Toast.makeText(this, "Seek: " + seekSec + " seconds", Toast.LENGTH_SHORT).show();
                 } else {
                     EditText et = new EditText(this);
@@ -682,7 +809,7 @@ public class MainActivity extends Activity {
                                 seekSec = Math.max(1, Math.min(120, Integer.parseInt(et.getText().toString().trim())));
                             } catch (Exception ignored) {}
                             prefs.edit().putInt("seekSec", seekSec).apply();
-                            btn.setText("⏪ Seek " + seekSec + "s");
+                            btn.setText("⏪ Double-tap seek: " + seekSec + "s");
                         }).setNegativeButton("Cancel", null).show();
                 }
             }).show();
@@ -738,7 +865,7 @@ public class MainActivity extends Activity {
             return;
         }
         trOn = true; trLastText = "";
-        btn.setText("🌐 Translate ●");
+        btn.setText("🌐 Live Translate ●");
         btn.setTextColor(GOLD);
         if (tts == null) {
             tts = new TextToSpeech(this, st -> { ttsReady = st == TextToSpeech.SUCCESS; });
@@ -756,7 +883,7 @@ public class MainActivity extends Activity {
         if (tts != null) tts.stop();
         unduck();
         if (captionTv != null) captionTv.setVisibility(View.GONE);
-        if (btn != null) { btn.setText("🌐 Translate"); btn.setTextColor(TEXT); }
+        if (btn != null) { btn.setText("🌐 Live Translate"); btn.setTextColor(TEXT); }
     }
 
     void startRecognition() {
@@ -897,6 +1024,7 @@ public class MainActivity extends Activity {
     /** Volume 0-200%: 0-100 system volume, 100-200 loudness boost on top. */
     void setVolumePercent(int pct) {
         volumePercent = Math.max(0, Math.min(200, pct));
+        if (prefs != null) prefs.edit().putInt("volumePercent", volumePercent).apply();
         if (audioMgr != null) {
             int maxV = audioMgr.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
             int target = Math.round(maxV * Math.min(100, volumePercent) / 100f);
@@ -936,7 +1064,7 @@ public class MainActivity extends Activity {
                     aspectMode = ASPECTS[which][0];
                     prefs.edit().putString("aspect", aspectMode).apply();
                     if (ovAspectBtn != null) ovAspectBtn.setText(aspectLabel());
-                    if (aspectBtn != null) aspectBtn.setText("📐 " + aspectLabel());
+                    if (aspectBtn != null) aspectBtn.setText("📐 Screen / Aspect: " + aspectLabel());
                     applyAspect();
                     Toast.makeText(this, "Screen: " + aspectLabel(), Toast.LENGTH_SHORT).show();
                     d.dismiss();
@@ -1188,7 +1316,7 @@ public class MainActivity extends Activity {
             lp.rightMargin = dp(7);
             b.setLayoutParams(lp);
             b.setPadding(dp(15), 0, dp(15), 0);
-            b.setOnClickListener(v -> { chosenQuality = val; buildQualityRow(); applyQuality(true); });
+            b.setOnClickListener(v -> { chosenQuality = val; prefs.edit().putString("quality", val).apply(); buildQualityRow(); applyQuality(true); });
             qualityRow.addView(b);
         }
         if (variantInfo.size() == 1) {
@@ -1276,6 +1404,7 @@ public class MainActivity extends Activity {
                 .setTitle("Quality")
                 .setSingleChoiceItems(labels, checked, (d, which) -> {
                     chosenQuality = values[which];
+                    prefs.edit().putString("quality", chosenQuality).apply();
                     buildQualityRow(); applyQuality(true); d.dismiss();
                 })
                 .setNegativeButton("Cancel", null)
@@ -1335,8 +1464,10 @@ public class MainActivity extends Activity {
                 }
                 dlg.dismiss();
                 adultMode = true; cat = "All";
-                adultBtn.setText("🔒 Lock 18+");
-                adultBtn.setTextColor(Color.parseColor("#FF6B73"));
+                if (adultBtn != null) {
+                    adultBtn.setText("🔒 Lock 18+");
+                    adultBtn.setTextColor(Color.parseColor("#FF6B73"));
+                }
                 load("categories/xxx");
                 Toast.makeText(this, "18+ section open — locks again when app restarts", Toast.LENGTH_LONG).show();
             });
@@ -1346,11 +1477,11 @@ public class MainActivity extends Activity {
 
     void lockAdult() {
         adultMode = false;
-        adultBtn.setText("🔞 18+");
-        adultBtn.setTextColor(TEXT);
+        if (adultBtn != null) { adultBtn.setText("🔞 18+ section"); adultBtn.setTextColor(TEXT); }
         if (mp != null) try { mp.pause(); } catch (Exception ignored) {}
         cat = "All";
-        load(SOURCES[0][1]);
+        prefs.edit().putString("cat", "All").apply();
+        load(SOURCES[sourceIdx][1]);
     }
 
     void load(String src) {
@@ -1422,7 +1553,7 @@ public class MainActivity extends Activity {
             lp.rightMargin = dp(8);
             b.setLayoutParams(lp);
             b.setPadding(dp(16), 0, dp(16), 0);
-            b.setOnClickListener(v -> { cat = c; buildChips(); apply(); });
+            b.setOnClickListener(v -> { cat = c; prefs.edit().putString("cat", c).apply(); buildChips(); apply(); });
             chipsRow.addView(b);
         }
     }
