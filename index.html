@@ -301,6 +301,24 @@ img,video{max-width:100%}
 .center-flash.show{opacity:1}
 .center-flash span{width:76px;height:76px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center}
 .center-flash .ic{width:34px;height:34px}
+
+/* Ultra-compact mobile header v20261226c: video first, 2 rows only */
+@media(max-width:640px){
+ header{position:static;padding:6px 8px}
+ .hrow{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:center}
+ .logo{order:1;grid-column:span 8;font-size:16px;gap:6px;min-width:0;overflow:hidden}
+ .logo .mark{width:26px;height:26px;border-radius:7px;flex:0 0 26px}
+ .live-dot{display:none}
+ .search{display:contents}
+ #favToggle{order:2}.search a.btn:not(.dl){order:3}#settingsBtn{order:4}.search a.btn.dl{order:5;grid-column:auto}
+ .search .btn{width:100%;height:36px;min-width:0;padding:0;font-size:0;gap:0}
+ .search .btn .ic{width:17px;height:17px}
+ .qwrap{order:6;grid-column:span 6;min-width:0}
+ #src{order:7;grid-column:span 3}#langSel{order:8;grid-column:span 3}
+ .search input,.search select{width:100%;min-width:0;height:36px;padding:6px 7px;font-size:12px}
+ .qdrop{width:min(92vw,360px)}
+ main{padding:8px}
+}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -422,9 +440,9 @@ img,video{max-width:100%}
         <option value="all"> Language: All</option>
       </select>
       <button class="btn" id="favToggle"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> Favorites</button>
-      <a class="btn" href="https://bhatijidev.github.io/free-live-radio/" style="background:#be123c;border-color:#be123c;color:#fff" title="Listen to Live Radio"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg> Live Radio</a>
+      <a class="btn" href="https://bhatijidev.github.io/free-live-radio/?v=20261226c" style="background:#be123c;border-color:#be123c;color:#fff" title="Listen to Live Radio"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg> Live Radio</a>
       <button class="btn" id="settingsBtn" title="All settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings</button>
-      <a class="btn dl" href="FreeLiveTV.apk" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
+      <a class="btn dl" href="FreeLiveTV.apk?v=20261226c" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
     </div>
   </div>
 </header>
@@ -662,7 +680,7 @@ img,video{max-width:100%}
   so it is removed at the source for everyone, and also tell us via a
   <a href="https://github.com/bhatijidev/free-live-tv/issues" target="_blank" rel="noopener">GitHub issue</a> — we will remove it from our list.
   The 18+ section stays hidden and locked by default and opens only after age confirmation.<br>
-   <a href="FreeLiveTV.apk" download><b>Download the Android App</b></a> (only 69 KB — more channels play in the app than on the website).<br>
+   <a href="FreeLiveTV.apk?v=20261226c" download><b>Download the Android App</b></a> (only 69 KB — more channels play in the app than on the website).<br>
   Made in India · <span id="yr"></span>
 </footer>
 
