@@ -953,14 +953,14 @@ function buildChips(){
 function apply(){
   const q=$('q').value.trim().toLowerCase();
   if(q.length>=2)ensureGlobalSearch();
-  view=searchPool().filter(c=>(cat==='All'||c.cat===cat)&&(!favOnly||favs.has(c.url))&&(!hdOnly||/720|1080|4K/.test(c.q))&&(!q||(c.key||(c.name+' '+c.cat).toLowerCase()).includes(q)));
+  view=searchPool().filter(c=>(q||cat==='All'||c.cat===cat)&&(q||!favOnly||favs.has(c.url))&&(q||!hdOnly||/720|1080|4K/.test(c.q))&&(!q||(c.key||(c.name+' '+c.cat).toLowerCase()).includes(q)));
   const sortMode=$('sortSel').value;
   if(sortMode==='az')view.sort((a,b)=>healthRank(a)-healthRank(b)||a.name.localeCompare(b.name));
   else if(sortMode==='hd')view.sort((a,b)=>healthRank(a)-healthRank(b)||(parseInt(b.q)||0)-(parseInt(a.q)||0));
   else view.sort((a,b)=>healthRank(a)-healthRank(b));
   shown=0;grid.innerHTML='';
-  countEl.textContent=view.length+' channels'+(q?' in all countries':'')+(favOnly?' in favorites':'')+(cat!=='All'?' · '+cat:'')+(langCode!=='all'?' ·  '+((langAvail.find(l=>l.code===langCode)||{}).label||langCode):'');
-  if(!view.length)showEmpty(favOnly?'No favorites yet. Tap the star icon on any channel to save it here.':'No channel found. Try another search.');
+  countEl.textContent=view.length+' channels'+(q?' in all countries':'')+(!q&&favOnly?' in favorites':'')+(!q&&cat!=='All'?' · '+cat:'')+(langCode!=='all'?' ·  '+((langAvail.find(l=>l.code===langCode)||{}).label||langCode):'');
+  if(!view.length)showEmpty(!q&&favOnly?'No favorites yet. Tap the star icon on any channel to save it here.':'No channel found. Try another search.');
   else $('empty').style.display='none';
   renderMore();
 }

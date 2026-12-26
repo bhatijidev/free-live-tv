@@ -36,6 +36,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -107,7 +108,7 @@ public class MainActivity extends Activity {
     }
 
     final String[][] SOURCES = {
-            {"India", "countries/in"}, {"Hindi", "languages/hin"},
+            {"India", "countries/in"}, {"Hindi TV", "languages/hin"},
             {"Pakistan", "countries/pk"}, {"Bangladesh", "countries/bd"},
             {"Nepal", "countries/np"}, {"Sri Lanka", "countries/lk"},
             {"UAE", "countries/ae"}, {"UK", "countries/uk"}, {"USA", "countries/us"},
@@ -233,7 +234,7 @@ public class MainActivity extends Activity {
     TextView nowName, nowMeta, status, countTv;
     Button favBtn, favToggleBtn;
     EditText search;
-    LinearLayout chipsRow, body, qDrop;
+    LinearLayout chipsRow, body, qDrop; FrameLayout rootFrame; ScrollView qScroll;
     boolean qPicking = false;
     final List<Channel> qPicks = new ArrayList<>();
     ListView list;
@@ -447,9 +448,20 @@ public class MainActivity extends Activity {
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView live = tv("LIVE", 12, Color.parseColor("#FF6B73"), true); setIcon(live, "dot", Color.parseColor("#FF6B73"));
+        TextView live = tv("", 12, Color.parseColor("#FF6B73"), true); setIcon(live, "dot", Color.parseColor("#FF6B73"));
+        live.setContentDescription("Live");
         header.addView(live);
-        Button radioBtn = smallBtn("Radio"); radioBtn.setContentDescription("Live Radio"); setIcon(radioBtn, "radio", TEXT); radioBtn.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://bhatijidev.github.io/free-live-radio/")))); header.addView(radioBtn);
+        Button radioBtn = smallBtn("Live Radio"); radioBtn.setContentDescription("Open Live Radio");
+        setIcon(radioBtn, "radio", Color.WHITE);
+        radioBtn.setTextColor(Color.WHITE); radioBtn.setTextSize(15);
+        radioBtn.setTypeface(null, android.graphics.Typeface.BOLD);
+        radioBtn.setBackground(bg(Color.parseColor("#BE123C"), 12, Color.parseColor("#BE123C")));
+        radioBtn.setPadding(dp(16), 0, dp(16), 0);
+        radioBtn.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
+        ((LinearLayout.LayoutParams) radioBtn.getLayoutParams()).leftMargin = dp(8);
+        radioBtn.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://bhatijidev.github.io/free-live-radio/"))));
+        header.addView(radioBtn);
         settingsBtn = smallBtn(""); setIcon(settingsBtn, "gear", TEXT);
         settingsBtn.setContentDescription("Settings");
         settingsBtn.setPadding(dp(10), 0, dp(10), 0);
@@ -766,20 +778,30 @@ public class MainActivity extends Activity {
         });
         favToggleBtn = smallBtn("Fav"); setIcon(favToggleBtn, "star", GOLD);
         favToggleBtn.setTextColor(favOnly ? GOLD : TEXT);
+        favToggleBtn.setBackground(bg(favOnly ? Color.parseColor("#3A2E08") : CARD, 12, favOnly ? GOLD : BORDER));
         favToggleBtn.setOnClickListener(v -> {
             favOnly = !favOnly;
             prefs.edit().putBoolean("favOnly", favOnly).apply();
-            favToggleBtn.setTextColor(favOnly ? GOLD : TEXT);
+            if (favOnly && favs.isEmpty())
+                Toast.makeText(this, "No favorites yet. Tap the star on a channel first.", Toast.LENGTH_LONG).show();
+            updateFavBtn();
             apply(); buildSuggestions();
         });
         controls.addView(favToggleBtn);
         body.addView(controls);
         LinearLayout srcRow = new LinearLayout(this);
         srcRow.setOrientation(LinearLayout.HORIZONTAL);
+        srcRow.setGravity(Gravity.CENTER_VERTICAL);
         srcRow.setPadding(dp(12), dp(2), dp(12), dp(4));
         src.setBackground(bg(CARD, 12, BORDER));
         src.setPadding(dp(10), 0, dp(6), 0);
-        srcRow.addView(src, new LinearLayout.LayoutParams(0, dp(48), 1));
+        srcRow.addView(src, new LinearLayout.LayoutParams(0, dp(46), 1.15f));
+        langBtn = smallBtn("Language: All"); setIcon(langBtn, "globe", TEXT);
+        langBtn.setSingleLine(true); langBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        langBtn.setOnClickListener(v -> showLanguageMenu());
+        LinearLayout.LayoutParams langLp = new LinearLayout.LayoutParams(0, dp(46), 1f);
+        langLp.leftMargin = dp(8);
+        srcRow.addView(langBtn, langLp);
         body.addView(srcRow);
         //  Search dropdown: type karo, suggestion dabao, seedha chalega
         qDrop = new LinearLayout(this);
@@ -787,23 +809,14 @@ public class MainActivity extends Activity {
         qDrop.setBackground(bg(Color.parseColor("#121830"), 14, Color.parseColor("#34406B")));
         qDrop.setPadding(dp(6), dp(6), dp(6), dp(6));
         qDrop.setVisibility(View.GONE);
-        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        qlp.setMargins(dp(12), dp(2), dp(12), dp(6));
-        qDrop.setLayoutParams(qlp);
-        body.addView(qDrop);
-        // Language filter: country ke hisaab se, jo bhasha available wahi dikhegi
-        LinearLayout langRow = new LinearLayout(this);
-        langRow.setOrientation(LinearLayout.HORIZONTAL);
-        langRow.setGravity(Gravity.CENTER_VERTICAL);
-        langRow.setPadding(dp(12), dp(2), dp(12), dp(2));
-        langBtn = smallBtn("Language: All"); setIcon(langBtn, "globe", TEXT);
-        langBtn.setSingleLine(true); langBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        langBtn.setOnClickListener(v -> showLanguageMenu());
-        LinearLayout.LayoutParams langLp = new LinearLayout.LayoutParams(0, dp(44), 1);
-        langLp.leftMargin = 0;
-        langRow.addView(langBtn, langLp);
-        body.addView(langRow);
+        qDrop.setElevation(dp(24));
+        qScroll = new ScrollView(this);
+        qScroll.setVisibility(View.GONE);
+        qScroll.setElevation(dp(24));
+        qScroll.setBackground(bg(Color.parseColor("#121830"), 14, Color.parseColor("#34406B")));
+        qScroll.addView(qDrop, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // Language filter upar Source ke saath ek hi row me hai (website jaisa)
         // Category chips
         HorizontalScrollView hsv = new HorizontalScrollView(this);
         hsv.setHorizontalScrollBarEnabled(false);
@@ -837,19 +850,18 @@ public class MainActivity extends Activity {
         list.setOnItemLongClickListener((p, v, i, id) -> { toggleFav(view.get(i)); return true; });
         body.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        TextView foot = tv("Legal: public free streams only — iptv-org, Free-TV/IPTV (GitHub), Radio Browser, "
-                + "SomaFM, Blender open movies (CC) and Internet Archive public-domain films. This app does not host, store or "
-                + "re-stream; playback comes directly from the broadcaster/host server. No paywall/DRM bypass. "
-                + "Takedown: rights holders should contact the source project/host and tell us via a GitHub issue; we will remove it from the list. "
-                + "18+ section is locked by default. Long-press a channel to favourite it.", 11, MUTED, false);
-        foot.setPadding(dp(14), dp(8), dp(14), dp(12));
+        TextView foot = tv("Legal: public free streams only · Full note in Settings · Long-press a channel to favourite it", 11, MUTED, false);
+        foot.setGravity(Gravity.CENTER);
+        foot.setPadding(dp(14), dp(6), dp(14), dp(10));
         body.addView(foot);
 
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        FrameLayout frame = new FrameLayout(this);
+        FrameLayout frame = new FrameLayout(this); rootFrame = frame;
         frame.setBackgroundColor(BG);
         frame.addView(root, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (qScroll != null) frame.addView(qScroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         frame.addView(makeSplash(), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(frame);
@@ -1535,13 +1547,26 @@ public class MainActivity extends Activity {
 
     void toggleFav(Channel c) {
         if (c == null) { Toast.makeText(this, "Play a channel first", Toast.LENGTH_SHORT).show(); return; }
-        if (favs.contains(c.url)) favs.remove(c.url); else favs.add(c.url);
+        boolean added;
+        if (favs.contains(c.url)) { favs.remove(c.url); added = false; }
+        else { favs.add(c.url); added = true; }
         prefs.edit().putStringSet("favs", new HashSet<>(favs)).apply();
+        Toast.makeText(this, added ? "Added to favorites: " + c.name : "Removed from favorites: " + c.name,
+                Toast.LENGTH_SHORT).show();
         updateFavBtn(); apply(); buildSuggestions();
     }
 
     void updateFavBtn() {
-        favBtn.setTextColor(current != null && favs.contains(current.url) ? GOLD : MUTED);
+        boolean on = current != null && favs.contains(current.url);
+        if (favBtn != null) {
+            setIcon(favBtn, "star", on ? GOLD : MUTED);
+            favBtn.setBackground(bg(on ? Color.parseColor("#3A2E08") : CARD, 12, on ? GOLD : BORDER));
+            favBtn.setContentDescription(on ? "Remove from favorites" : "Add to favorites");
+        }
+        if (favToggleBtn != null) {
+            favToggleBtn.setTextColor(favOnly ? GOLD : TEXT);
+            favToggleBtn.setBackground(bg(favOnly ? Color.parseColor("#3A2E08") : CARD, 12, favOnly ? GOLD : BORDER));
+        }
     }
 
     void play(Channel c) {
@@ -2016,8 +2041,31 @@ public class MainActivity extends Activity {
         }
     }
 
+    String sourceLanguageName(String src) {
+        if (src == null) return null;
+        if (src.equals("ext:radio-hindi")) return "Hindi";
+        if (!src.startsWith("languages/")) return null;
+        switch (src.substring("languages/".length())) {
+            case "hin": return "Hindi"; case "eng": return "English";
+            case "urd": return "Urdu"; case "ben": return "Bengali";
+            case "pan": return "Punjabi"; case "tam": return "Tamil";
+            case "tel": return "Telugu"; case "mar": return "Marathi";
+            case "guj": return "Gujarati"; case "mal": return "Malayalam";
+            case "kan": return "Kannada"; case "ara": return "Arabic";
+            case "spa": return "Spanish"; case "fra": return "French";
+            default: return null;
+        }
+    }
+
     void updateLanguageOptions(String src) {
         langAvail.clear(); langKeep.clear(); langCode = "all"; langLabel = "All";
+        String srcLang = sourceLanguageName(src);
+        if (srcLang != null) {
+            // Ye list khud usi bhasha ki hai — button par wahi dikhao, "All" nahi
+            langLabel = srcLang;
+            if (langBtn != null) langBtn.setText(" Language: " + srcLang);
+            return;
+        }
         if (langBtn != null) langBtn.setText(" Language: All");
         boolean hasLang = false;
         for (Channel c : baseAll) if (c.lang != null && !c.lang.isEmpty()) { hasLang = true; break; }
@@ -2037,7 +2085,7 @@ public class MainActivity extends Activity {
         }
         String[][] cand = countryLangs(src);
         if (cand == null) return;
-        if (langBtn != null) langBtn.setText(" Language check ho raha hai…");
+        if (langBtn != null) langBtn.setText(" Language: checking…");
         final List<Channel> base = new ArrayList<>(baseAll);
         pool.execute(() -> {
             List<String[]> avail = new ArrayList<>();
@@ -2078,14 +2126,17 @@ public class MainActivity extends Activity {
 
     void showLanguageMenu() {
         if (langAvail.isEmpty()) {
-            Toast.makeText(this, "This list has no language filter — choose a country list", Toast.LENGTH_LONG).show();
+            String srcLang = sourceLanguageName(currentSource);
+            Toast.makeText(this, srcLang != null
+                    ? "This whole list is already " + srcLang + " — pick a country list to change language"
+                    : "This list has no language filter — choose a country list", Toast.LENGTH_LONG).show();
             return;
         }
         String[] items = new String[langAvail.size() + 1];
         items[0] = " All languages (" + baseAll.size() + ")";
         for (int i = 0; i < langAvail.size(); i++)
             items[i + 1] = " " + langAvail.get(i)[1] + " (" + langAvail.get(i)[2] + " channel)";
-        new AlertDialog.Builder(this).setTitle(" Language — jo available hai wahi")
+        new AlertDialog.Builder(this).setTitle(" Language — only available languages")
                 .setItems(items, (d, w) -> {
                     if (w == 0) applyLanguage("all", "All");
                     else applyLanguage(langAvail.get(w - 1)[0], langAvail.get(w - 1)[1]);
@@ -2282,7 +2333,22 @@ public class MainActivity extends Activity {
         return s;
     }
 
-    void hideQDrop() { if (qDrop != null) qDrop.setVisibility(View.GONE); }
+    void hideQDrop() {
+        if (qDrop != null) qDrop.setVisibility(View.GONE);
+        if (qScroll != null) qScroll.setVisibility(View.GONE);
+    }
+    void positionQDrop() {
+        if (qScroll == null || search == null || rootFrame == null) return;
+        int[] loc = new int[2]; search.getLocationOnScreen(loc);
+        int[] floc = new int[2]; rootFrame.getLocationOnScreen(floc);
+        int top = loc[1] - floc[1] + search.getHeight() + dp(4);
+        int maxH = Math.max(dp(160), rootFrame.getHeight() - top - dp(8));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                rootFrame.getWidth() - dp(24), Math.min(dp(420), maxH));
+        lp.leftMargin = dp(12); lp.topMargin = top;
+        qScroll.setLayoutParams(lp);
+        qScroll.bringToFront();
+    }
 
 
     void ensureGlobalSearch() {
@@ -2377,6 +2443,9 @@ public class MainActivity extends Activity {
             qDrop.addView(row);
         }
         qDrop.setVisibility(View.VISIBLE);
+        if (qScroll != null) { qScroll.setVisibility(View.VISIBLE); qScroll.scrollTo(0, 0); }
+        positionQDrop();
+        if (qScroll != null) qScroll.post(this::positionQDrop);
     }
 
     void pickQ(Channel c) {
@@ -2418,10 +2487,11 @@ public class MainActivity extends Activity {
         String q = search.getText().toString().trim().toLowerCase();
         if (q.length() >= 2) ensureGlobalSearch();
         view.clear();
+        boolean searching = !q.isEmpty();
         for (Channel c : searchPool()) {
-            if (!cat.equals("All") && !c.cat.equals(cat)) continue;
-            if (favOnly && !favs.contains(c.url)) continue;
-            if (hdOnly && !(c.q.contains("720") || c.q.contains("1080") || c.q.contains("4K"))) continue;
+            if (!searching && !cat.equals("All") && !c.cat.equals(cat)) continue;
+            if (!searching && favOnly && !favs.contains(c.url)) continue;
+            if (!searching && hdOnly && !(c.q.contains("720") || c.q.contains("1080") || c.q.contains("4K"))) continue;
             if (!q.isEmpty() && !c.name.toLowerCase().contains(q)
                     && !c.cat.toLowerCase().contains(q)) continue;
             view.add(c);
@@ -2429,8 +2499,8 @@ public class MainActivity extends Activity {
         if (sortAz) view.sort((a, b) -> healthRank(a) != healthRank(b)
                 ? healthRank(a) - healthRank(b) : a.name.compareToIgnoreCase(b.name));
         else view.sort((a, b) -> healthRank(a) - healthRank(b));
-        countTv.setText(view.size() + " channels" + (!q.isEmpty() ? " in all countries" : "") + (favOnly ? " in favorites" : "")
-                + (!cat.equals("All") ? " · " + cat : "")
+        countTv.setText(view.size() + " channels" + (!q.isEmpty() ? " in all countries" : "") + (q.isEmpty() && favOnly ? " in favorites" : "")
+                + (q.isEmpty() && !cat.equals("All") ? " · " + cat : "")
                 + (!langCode.equals("all") ? " ·  " + langLabel : ""));
         adapter.notifyDataSetChanged();
     }
