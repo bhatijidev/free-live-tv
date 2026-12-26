@@ -8,6 +8,7 @@ import android.app.RemoteAction;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.Icon;
 import android.util.Rational;
 import android.widget.CheckBox;
@@ -206,6 +207,7 @@ public class MainActivity extends Activity {
     Surface surface;
     String pendingUrl;
     TextView qBadge, bufText, gestureInd, gestureHint, captionTv, seekInd;
+    LinearLayout gestureBox; ProgressBar gestureBar;
     int seekSec = 10; long lastTapTime = 0; boolean lastTapLeft = false;
     boolean trOn = false, trVoice = false;
     String trSrc = "en", trDst = "hi";
@@ -378,6 +380,51 @@ public class MainActivity extends Activity {
         load(SOURCES[sourceIdx][1]);
     }
 
+    View makeSplash() {
+        LinearLayout s = new LinearLayout(this);
+        s.setOrientation(LinearLayout.VERTICAL);
+        s.setGravity(Gravity.CENTER);
+        s.setPadding(dp(36), dp(36), dp(36), dp(36));
+        GradientDrawable gd = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.parseColor("#05070F"), Color.parseColor("#141B33"), Color.parseColor("#3A0710")});
+        s.setBackground(gd);
+        ImageView logo = new ImageView(this);
+        int lid = getResources().getIdentifier("ic_play", "drawable", getPackageName());
+        if (lid != 0) { android.graphics.drawable.Drawable d = getDrawable(lid).mutate(); d.setTint(Color.WHITE); logo.setImageDrawable(d); }
+        logo.setPadding(dp(24), dp(24), dp(24), dp(24));
+        logo.setBackground(bg(RED, 26, 0));
+        logo.setElevation(dp(12));
+        s.addView(logo, new LinearLayout.LayoutParams(dp(96), dp(96)));
+        logo.setScaleX(0.7f); logo.setScaleY(0.7f); logo.setAlpha(0f);
+        logo.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(550).start();
+        TextView name = tv("Free Live TV", 34, Color.WHITE, true);
+        name.setGravity(Gravity.CENTER); name.setPadding(0, dp(22), 0, 0);
+        s.addView(name);
+        TextView live = tv("LIVE", 12, Color.WHITE, true);
+        setIcon(live, "dot", Color.WHITE); live.setGravity(Gravity.CENTER);
+        live.setBackground(bg(RED, 999, 0)); live.setPadding(dp(14), dp(5), dp(14), dp(5));
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        llp.topMargin = dp(12); s.addView(live, llp);
+        TextView tag = tv("Free-to-air channels from around the world", 14, MUTED, false);
+        tag.setGravity(Gravity.CENTER); tag.setPadding(0, dp(16), 0, 0);
+        s.addView(tag);
+        ProgressBar pb = new ProgressBar(this);
+        pb.setIndeterminateTintList(ColorStateList.valueOf(RED));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        plp.topMargin = dp(30); s.addView(pb, plp);
+        TextView loading = tv("Loading channels...", 13, MUTED, false);
+        loading.setGravity(Gravity.CENTER); loading.setPadding(0, dp(12), 0, 0);
+        s.addView(loading);
+        TextView foot = tv("Made in India", 12, MUTED, false);
+        foot.setGravity(Gravity.CENTER); foot.setPadding(0, dp(42), 0, 0);
+        s.addView(foot);
+        s.postDelayed(() -> s.animate().alpha(0f).setDuration(420)
+                .withEndAction(() -> { if (s.getParent() instanceof ViewGroup) ((ViewGroup) s.getParent()).removeView(s); })
+                .start(), 1500);
+        return s;
+    }
+
     void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -434,14 +481,25 @@ public class MainActivity extends Activity {
                 Gravity.TOP | Gravity.END);
         qp.topMargin = dp(10); qp.rightMargin = dp(10);
         playerBox.addView(qBadge, qp);
-        gestureInd = tv("", 17, Color.WHITE, true);
+        gestureBox = new LinearLayout(this);
+        gestureBox.setOrientation(LinearLayout.VERTICAL);
+        gestureBox.setGravity(Gravity.CENTER_HORIZONTAL);
+        gestureBox.setBackground(bg(Color.argb(215, 10, 12, 20), 20, Color.argb(90,255,255,255)));
+        gestureBox.setPadding(dp(22), dp(16), dp(22), dp(18));
+        gestureInd = tv("", 18, Color.WHITE, true);
         gestureInd.setGravity(Gravity.CENTER);
-        gestureInd.setBackground(bg(Color.argb(205, 10, 12, 20), 18, Color.argb(90,255,255,255)));
-        gestureInd.setPadding(dp(24), dp(16), dp(24), dp(16));
+        gestureBox.addView(gestureInd);
+        gestureBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        gestureBar.setMax(200);
+        gestureBar.setProgressTintList(ColorStateList.valueOf(RED));
+        gestureBar.setProgressBackgroundTintList(ColorStateList.valueOf(Color.argb(70,255,255,255)));
+        LinearLayout.LayoutParams gbp = new LinearLayout.LayoutParams(dp(170), dp(8));
+        gbp.topMargin = dp(12);
+        gestureBox.addView(gestureBar, gbp);
         FrameLayout.LayoutParams gp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
-        playerBox.addView(gestureInd, gp);
-        gestureInd.setVisibility(View.GONE);
+        playerBox.addView(gestureBox, gp);
+        gestureBox.setVisibility(View.GONE);
         gestureHint = tv("Left: Brightness · Right: Volume · Double-tap: Seek", 11, Color.WHITE, true);
         gestureHint.setGravity(Gravity.CENTER);
         gestureHint.setBackground(bg(Color.argb(160,0,0,0), 999, 0));
@@ -815,7 +873,13 @@ public class MainActivity extends Activity {
         body.addView(foot);
 
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        setContentView(root);
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(BG);
+        frame.addView(root, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        frame.addView(makeSplash(), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
         // Saved settings apply karo (na mile to default upar set hai)
         applyBrightness();
         applyClarity();
@@ -1305,17 +1369,16 @@ public class MainActivity extends Activity {
         applyAudio(); // applies / removes the >100% loudness boost
     }
 
-    final Runnable hideGestureInd = () -> { if (gestureInd != null) gestureInd.setVisibility(View.GONE); };
+    final Runnable hideGestureInd = () -> { if (gestureBox != null) gestureBox.setVisibility(View.GONE); };
     void showGestureInd(boolean brightness, int pct) {
-        if (gestureInd == null) return;
+        if (gestureBox == null || gestureInd == null || gestureBar == null) return;
         int max = brightness ? 100 : 200;
-        int filled = Math.round(10f * Math.min(max, pct) / max);
-        StringBuilder bar = new StringBuilder();
-        for (int i = 0; i < 10; i++) bar.append(i < filled ? "#" : "-");
-        gestureInd.setText((brightness ? "Brightness" : "Volume")
-                + "\n" + pct + "%\n" + bar);
+        gestureInd.setText((brightness ? "Brightness  " : "Volume  ") + pct + "%");
         setIcon(gestureInd, brightness ? "sun" : (pct == 0 ? "mute" : "vol"), Color.WHITE);
-        gestureInd.setVisibility(View.VISIBLE);
+        gestureBar.setMax(max);
+        gestureBar.setProgress(Math.max(0, Math.min(max, pct)));
+        gestureBar.setProgressTintList(ColorStateList.valueOf(brightness ? GOLD : RED));
+        gestureBox.setVisibility(View.VISIBLE);
         handler.removeCallbacks(hideGestureInd);
         handler.postDelayed(hideGestureInd, 850);
     }
