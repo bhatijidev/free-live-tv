@@ -319,6 +319,19 @@ img,video{max-width:100%}
  .qdrop{width:min(92vw,360px)}
  main{padding:8px}
 }
+
+/* Search dropdown above player + no duplicate controls v20261226e */
+header{position:relative;z-index:200;overflow:visible}
+.hrow,.search,.qwrap{overflow:visible}
+.qwrap{position:relative;z-index:210}
+.qdrop{z-index:999;width:min(92vw,430px);right:auto;left:0;max-height:min(64dvh,440px)}
+@media(max-width:640px){
+ header{position:relative;z-index:200}
+ .qdrop{width:calc(100vw - 16px);left:0}
+ #ovPip{display:grid}
+ .overlay .row{gap:0}
+ .obtn{width:32px}
+}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -363,7 +376,7 @@ img,video{max-width:100%}
     <div class="logo"><div class="mark"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg></div>Free&nbsp;<span>Live TV</span></div>
     <div class="live-dot"><i></i>LIVE</div>
     <div class="search">
-      <div class="qwrap"><input id="q" type="search" placeholder="Search…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qDrop" aria-autocomplete="list"><div id="qDrop" class="qdrop" role="listbox" aria-label="Channel suggestions"></div></div>
+      <div class="qwrap"><input id="q" type="search" placeholder="Search all countries…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qDrop" aria-autocomplete="list"><div id="qDrop" class="qdrop" role="listbox" aria-label="Channel suggestions"></div></div>
       <select id="src" title="Channel list — choose a source">
         <optgroup label="TV — by country">
         <option value="countries/in"> India</option>
@@ -440,9 +453,9 @@ img,video{max-width:100%}
         <option value="all"> Language: All</option>
       </select>
       <button class="btn" id="favToggle"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> Favorites</button>
-      <a class="btn" href="https://bhatijidev.github.io/free-live-radio/?v=20261226d" style="background:#be123c;border-color:#be123c;color:#fff" title="Listen to Live Radio"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg> Live Radio</a>
+      <a class="btn" href="https://bhatijidev.github.io/free-live-radio/?v=20261226e" style="background:#be123c;border-color:#be123c;color:#fff" title="Listen to Live Radio"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg> Live Radio</a>
       <button class="btn" id="settingsBtn" title="All settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings</button>
-      <a class="btn dl" href="FreeLiveTV.apk?v=20261226d" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
+      <a class="btn dl" href="FreeLiveTV.apk?v=20261226e" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
     </div>
   </div>
 </header>
@@ -500,17 +513,9 @@ img,video{max-width:100%}
       <div><h1 id="nowName"><svg class="ic" aria-hidden="true"><use href="#i-pin"></use></svg> Starting a news channel for your location…</h1><p id="nowMeta">A random news channel will play automatically · Free-to-air live streams · No sign-up</p></div>
       <div class="sp"></div>
       <button class="fav-btn" id="nowFav" title="Add to favorites"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg></button>
-      <button class="btn" id="pipBtn">Mini player</button>
     </div>
     <div class="status" id="status"></div>
     <div class="stats" id="stats"></div>
-    <div class="controls">
-      <button class="cbtn" id="prevBtn" title="Previous channel"><svg class="ic" aria-hidden="true"><use href="#i-prev"></use></svg> Prev</button>
-      <button class="cbtn" id="nextBtn" title="Next channel">Next <svg class="ic" aria-hidden="true"><use href="#i-next"></use></svg></button>
-      <span class="note" style="font-weight:800">Quality</span><div class="qmenu" id="qMenu"></div>
-      <span style="flex:1"></span>
-      <span class="note">Everything else is in <svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings (above) — click to open the popup</span>
-    </div>
     <div class="panel" id="settingsPanel">
      <div class="settings-box" role="dialog" aria-modal="true" aria-label="Settings">
       <div class="settings-head">
@@ -543,7 +548,6 @@ img,video{max-width:100%}
           <button class="cbtn" id="sleepBtn"> Sleep: Off</button>
           <button class="cbtn" id="shareBtn"> Share</button>
           <button class="cbtn" id="statsBtn"> Stats</button>
-          <button class="cbtn" id="fsBtn2"><svg class="ic" aria-hidden="true"><use href="#i-full"></use></svg> Fullscreen</button>
         </div>
       </div>
       <div class="set-sec">
@@ -551,6 +555,7 @@ img,video{max-width:100%}
         <div class="set-row">
           <label>Sort <select id="sortSel" title="Sort channels"><option value="default">Default</option><option value="az">Name A–Z</option><option value="hd">HD first</option></select></label>
           <button class="cbtn" id="hdToggle">HD only</button>
+          <label>Best Suggestions <select id="suggSel" title="Suggestions strip"><option value="auto">Auto — off on mobile, on on laptop</option><option value="on">Always on</option><option value="off">Always off</option></select></label>
           <button class="cbtn" id="adultBtn" title="Adults only section"><svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg> 18+</button>
         </div>
       </div>
@@ -583,7 +588,6 @@ img,video{max-width:100%}
       <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
         <button class="cbtn" id="resetPic">Reset picture</button>
         <button class="cbtn" id="resetAudio">Reset audio</button>
-        <button class="cbtn" id="fsBtn"><svg class="ic" aria-hidden="true"><use href="#i-full"></use></svg> Fullscreen</button>
       </div>
     </div>
       </div>
@@ -680,7 +684,7 @@ img,video{max-width:100%}
   so it is removed at the source for everyone, and also tell us via a
   <a href="https://github.com/bhatijidev/free-live-tv/issues" target="_blank" rel="noopener">GitHub issue</a> — we will remove it from our list.
   The 18+ section stays hidden and locked by default and opens only after age confirmation.<br>
-   <a href="FreeLiveTV.apk?v=20261226d" download><b>Download the Android App</b></a> (only 69 KB — more channels play in the app than on the website).<br>
+   <a href="FreeLiveTV.apk?v=20261226e" download><b>Download the Android App</b></a> (only 69 KB — more channels play in the app than on the website).<br>
   Made in India · <span id="yr"></span>
 </footer>
 
@@ -689,6 +693,7 @@ const $=id=>document.getElementById(id);
 let video=$('video'),grid=$('grid'),chipsEl=$('chips'),countEl=$('count'),statusEl=$('status');
 let all=[],baseAll=[],view=[],cat='All',favOnly=false,shown=0,current=null,hls=null;
 let currentSource='',langCode='all',langAvail=[];
+let globalAll=null,globalLoading=false;
 const PAGE=72;
 const sourceCache=new Map(),langCache=new Map();
 let hdOnly=false;
@@ -716,12 +721,12 @@ function parseM3U(text){
       const logo=(line.match(/tvg-logo="([^"]*)"/)||[])[1]||'';
       const id=(line.match(/tvg-id="([^"]*)"/)||[])[1]||'';
       const group=(line.match(/group-title="([^"]*)"/)||[])[1]||'General';
-      cur={name:cleanName(name),raw:name,logo,id,cat:group.split(';')[0].trim()||'General',q:quality(name)};
+      cur={name:cleanName(name),raw:name,logo,id,cat:group.split(';')[0].trim()||'General',q:quality(name),country:(id.split('.').pop()||'').toUpperCase()};
     }else if(cur&&line.trim()&&!line.startsWith('#')){
       cur.url=line.trim();
       // Browser can only play https streams on an https page; skip adult.
       if(cur.url.startsWith('https://')&&(adultMode||!/adult|xxx|18\+/i.test(cur.cat+' '+cur.name))){
-        cur.key=(cur.name+' '+cur.cat).toLowerCase();out.push(cur);
+        cur.key=(cur.name+' '+cur.cat+' '+(cur.country||'')).toLowerCase();out.push(cur);
       }
       cur=null;
     }
@@ -864,13 +869,24 @@ function applyLanguage(code){
 }
 
 /* ---------- Best suggestions ---------- */
+function suggVisible(){
+  const mode=(typeof settings!=='undefined'&&settings.suggMode)||'auto';
+  if(mode==='off')return false;
+  if(mode==='on')return true;
+  return window.innerWidth>640; /* auto: mobile off, laptop on */
+}
 function buildSuggestions(){
   const row=$('suggRow'),sec=$('sugg');
-  if(!baseAll.length||favOnly||$('q').value.trim()){sec.classList.remove('show');return}
+  if(!suggVisible()||!baseAll.length||favOnly||$('q').value.trim()){sec.classList.remove('show');return}
   const favCats={};baseAll.forEach(c=>{if(favs.has(c.url))favCats[c.cat]=(favCats[c.cat]||0)+1});
   const history=new Set(safeParse('fltv_history',[]));
+  const prefCode=langCode!=='all'?langCode:({'hi':'hin','en':'eng','ur':'urd','bn':'ben','pa':'pan','ta':'tam','te':'tel','mr':'mar','gu':'guj','ml':'mal','kn':'kan','ar':'ara','es':'spa','fr':'fra','de':'deu','pt':'por','ru':'rus','tr':'tur','zh':'zho','ja':'jpn','ko':'kor'}[(navigator.language||'en').split('-')[0]]||'eng');
+  const prefSet=(langAvail.find(l=>l.code===prefCode)||{}).keep||null;
+  const prefLabel=(langAvail.find(l=>l.code===prefCode)||{}).label||'';
   const scored=all.filter(c=>adultMode||!/adult|xxx|18\+/i.test(c.cat+' '+c.name)).map(c=>{
     let s=0;
+    if(prefSet&&prefSet.has(c.url))s+=45; /* suggestions in your language first */
+    if(c.lang&&prefLabel&&c.lang.toLowerCase().includes(prefLabel.toLowerCase()))s+=45;
     if(deadUrls.has(c.url))s-=100;
     if(workingUrls.has(c.url))s+=30;
     if(favs.has(c.url))s+=50;
@@ -890,6 +906,7 @@ function buildSuggestions(){
   }
   if(picks.length<3){sec.classList.remove('show');return}
   sec.classList.add('show');row.innerHTML='';
+  const sh=sec.querySelector('p');if(sh)sh.textContent=(prefLabel?prefLabel+' channels first. ':'')+'Working, favourite and news channels first. Offline channels go last.';
   const frag=document.createDocumentFragment();
   picks.forEach(c=>{
     const d=document.createElement('div');d.className='card'+(current&&current.url===c.url?' playing':'');
@@ -930,13 +947,14 @@ function buildChips(){
 
 function apply(){
   const q=$('q').value.trim().toLowerCase();
-  view=all.filter(c=>(cat==='All'||c.cat===cat)&&(!favOnly||favs.has(c.url))&&(!hdOnly||/720|1080|4K/.test(c.q))&&(!q||(c.key||(c.name+' '+c.cat).toLowerCase()).includes(q)));
+  if(q.length>=2)ensureGlobalSearch();
+  view=searchPool().filter(c=>(!q||cat==='All'||c.cat===cat)&&(!favOnly||favs.has(c.url))&&(!hdOnly||/720|1080|4K/.test(c.q))&&(!q||(c.key||(c.name+' '+c.cat).toLowerCase()).includes(q)));
   const sortMode=$('sortSel').value;
   if(sortMode==='az')view.sort((a,b)=>healthRank(a)-healthRank(b)||a.name.localeCompare(b.name));
   else if(sortMode==='hd')view.sort((a,b)=>healthRank(a)-healthRank(b)||(parseInt(b.q)||0)-(parseInt(a.q)||0));
   else view.sort((a,b)=>healthRank(a)-healthRank(b));
   shown=0;grid.innerHTML='';
-  countEl.textContent=view.length+' channels'+(favOnly?' in favorites':'')+(cat!=='All'?' · '+cat:'')+(langCode!=='all'?' ·  '+((langAvail.find(l=>l.code===langCode)||{}).label||langCode):'');
+  countEl.textContent=view.length+' channels'+(q?' in all countries':'')+(favOnly?' in favorites':'')+(cat!=='All'?' · '+cat:'')+(langCode!=='all'?' ·  '+((langAvail.find(l=>l.code===langCode)||{}).label||langCode):'');
   if(!view.length)showEmpty(favOnly?'No favorites yet. Tap the star icon on any channel to save it here.':'No channel found. Try another search.');
   else $('empty').style.display='none';
   renderMore();
@@ -950,7 +968,7 @@ function renderMore(){
     const d=document.createElement('div');d.className='card'+(current&&current.url===c.url?' playing':'');
     d.innerHTML=(workingUrls.has(c.url)?'<span class="q" style="background:#0a7d33"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> Working</span>':deadUrls.has(c.url)?'<span class="q" style="background:#7a1f1f"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg> Offline</span>':c.q?'<span class="q">'+c.q+'</span>':'')+(favs.has(c.url)?'<span class="star"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg></span>':'')+
       '<div class="thumb">'+(c.logo?'<img loading="lazy" decoding="async" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph></span>\'">':'<span class="ph">'+(/radio/i.test(c.cat)?'<svg class="ic lg" aria-hidden="true"><use href="#i-radio"></use></svg>':/movie|film/i.test(c.cat)?'<svg class="ic lg" aria-hidden="true"><use href="#i-film"></use></svg>':'<svg class="ic lg" aria-hidden="true"><use href="#i-tv"></use></svg>')+'</span>')+'</div>'+
-      '<h3></h3><p>'+c.cat+'</p>';
+      '<h3></h3><p>'+c.cat+(c.country&&c.country.length===2?' · '+c.country:'')+'</p>';
     d.querySelector('h3').textContent=c.name;
     d.onclick=()=>{autoSkipCount=0;play(c,true)};
     frag.appendChild(d);
@@ -1063,6 +1081,19 @@ $('nowFav').onclick=()=>{
 $('favToggle').onclick=()=>{favOnly=!favOnly;settings.favOnly=favOnly;saveSettings();$('favToggle').classList.toggle('on',favOnly);apply();buildSuggestions()};
 /* ----------  Search dropdown: type, tap a suggestion, it plays directly ---------- */
 let qt,qPicks=[],qSel=-1;
+
+async function ensureGlobalSearch(){
+  if(globalAll||globalLoading||currentSource==='index')return;
+  globalLoading=true;
+  try{globalAll=await fetchSource('index');}catch(e){globalAll=[]}
+  globalLoading=false;
+  if($('q').value.trim()){showQDrop();apply();}
+}
+function searchPool(){
+  if(!$('q').value.trim()||!globalAll||!globalAll.length)return all;
+  const seen=new Set(all.map(c=>c.url));
+  return all.concat(globalAll.filter(c=>!seen.has(c.url)));
+}
 function qScore(c,q){
   const n=c.name.toLowerCase();let s=0;
   if(!q){ if(favs.has(c.url))s+=60; if(workingUrls.has(c.url))s+=40; if(/news/i.test(c.cat))s+=12; }
@@ -1091,7 +1122,8 @@ function qHighlight(name,q){
 function hideQDrop(){const d=$('qDrop');d.classList.remove('show');d.innerHTML='';qPicks=[];qSel=-1;$('q').setAttribute('aria-expanded','false')}
 function showQDrop(){
   const q=$('q').value.trim().toLowerCase(),d=$('qDrop');
-  const pool=all.filter(c=>adultMode||!/adult|xxx|18\+/i.test(c.cat+' '+c.name));
+  if(q.length>=2)ensureGlobalSearch();
+  const pool=searchPool().filter(c=>adultMode||!/adult|xxx|18\+/i.test(c.cat+' '+c.name));
   const scored=pool.map(c=>({c,s:qScore(c,q)})).filter(x=>x.s>-900).sort((a,b)=>b.s-a.s||a.c.name.localeCompare(b.c.name));
   const seen=new Set();qPicks=[];
   for(const {c} of scored){
@@ -1101,11 +1133,11 @@ function showQDrop(){
   qSel=qPicks.length?0:-1;
   d.innerHTML='';
   const h=document.createElement('div');h.className='qh';
-  h.innerHTML=q?('<svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg> Tap to play directly — '+qPicks.length+' suggestion'):'<svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> Favourite / working channels — tap to play directly';
+  h.innerHTML=q?('<svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg> All countries — tap to play directly — '+qPicks.length+' suggestion'):'<svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> Favourite / working channels — tap to play directly';
   d.appendChild(h);
   if(!qPicks.length){
     const e=document.createElement('div');e.className='qempty';
-    e.textContent=all.length?'No channel found. Try another name, or change country / language above.':'Loading channel list…';
+    e.textContent=globalLoading?'Searching all countries…':all.length?'No channel found in any country. Try another name.':'Loading channel list…';
     d.appendChild(e);
   }
   qPicks.forEach((c,i)=>{
@@ -1118,7 +1150,7 @@ function showQDrop(){
     const nm=document.createElement('div');nm.className='qname';nm.appendChild(qHighlight(c.name,q));
     if(favs.has(c.url))nm.insertAdjacentHTML('beforeend',' <svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg>');
     const mt=document.createElement('div');mt.className='qmeta';
-    mt.textContent=c.cat+(c.q?' · '+c.q:'')+(deadUrls.has(c.url)?' · Offline':'');
+    mt.textContent=c.cat+(c.country&&c.country.length===2?' · '+c.country:'')+(c.q?' · '+c.q:'')+(deadUrls.has(c.url)?' · Offline':'');
     if(workingUrls.has(c.url)){const ok=document.createElement('span');ok.className='qok';ok.innerHTML=' · <svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> Working';mt.appendChild(ok)}
     tx.append(nm,mt);
     const pl=document.createElement('span');pl.className='qplay';pl.innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg> Play';
@@ -1155,20 +1187,20 @@ $('q').onkeydown=e=>{
 document.addEventListener('click',e=>{if(!e.target.closest('.qwrap'))hideQDrop()});
 $('src').onchange=e=>{adultMode=false;$('adultBar').classList.remove('show');cat='All';settings.source=e.target.value;settings.cat='All';saveSettings();load(e.target.value)};
 $('langSel').onchange=e=>applyLanguage(e.target.value);
-$('pipBtn').onclick=async()=>{try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else await video.requestPictureInPicture()}catch(e){setStatus('Mini player is not supported in this browser.')}};
+async function togglePip(){try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else await video.requestPictureInPicture()}catch(e){setStatus('Mini player is not supported in this browser.')}}
 
 
 /* ---------- Controls: quality, filters, audio enhancer, deep edit ---------- */
 const DEFAULT_SETTINGS={bright:100,contrast:100,sat:100,hue:0,warm:0,sharp:0,gain:100,bass:0,treble:0,
   filter:'normal',audio:'normal',aspect:'fit',speed:'1',masterVol:100,muted:false,seekSec:10,seekCustom:15,
   trOn:false,trVoice:false,trSrc:'en',trDst:'hi',trRate:100,trVol:100,
-  quality:'auto',sort:'default',hdOnly:false,favOnly:false,source:'countries/in',cat:'All',sleepMin:0,statsOn:false};
+  quality:'auto',sort:'default',suggMode:'auto',hdOnly:false,favOnly:false,source:'countries/in',cat:'All',sleepMin:0,statsOn:false};
 const SETTING_RANGES={bright:[10,160],contrast:[40,180],sat:[0,220],hue:[-90,90],warm:[0,80],sharp:[0,100],
   gain:[0,250],bass:[-15,15],treble:[-15,15],masterVol:[0,200],seekCustom:[1,120],trRate:[50,150],trVol:[0,100]};
 const SETTING_ENUMS={filter:['normal','vivid','cinema','sports','night','bw','custom'],
   audio:['normal','voice','bass','loud','night','custom'],aspect:['fit','fill','16:9','4:3','21:9','stretch','zoom','contain','cover'],
   speed:['0.75','1','1.25','1.5','2'],quality:['auto','1080','720','480','360'],sort:['default','az','hd'],
-  sleepMin:[0,15,30,60,120]};
+  sleepMin:[0,15,30,60,120],suggMode:['auto','on','off']};
 function loadSettings(){
   const saved=safeParse('fltv_settings',{});
   const out=Object.assign({},DEFAULT_SETTINGS);
@@ -1270,8 +1302,6 @@ async function toggleFullscreen(){
   }catch(e){setStatus('Fullscreen did not open in this browser — try the browser fullscreen button.')}
   setTimeout(layoutVideo,80);
 }
-$('fsBtn').onclick=toggleFullscreen;
-$('fsBtn2').onclick=toggleFullscreen;
 document.addEventListener('fullscreenchange',()=>{setTimeout(layoutVideo,50);showOverlay&&showOverlay();
   const f=$('ovFull');if(f)f.innerHTML=document.fullscreenElement?'<svg class="ic" aria-hidden="true"><use href="#i-exit"></use></svg>':'<svg class="ic" aria-hidden="true"><use href="#i-full"></use></svg>';});
 window.addEventListener('resize',layoutVideo);
@@ -1341,7 +1371,7 @@ function levelLabel(i){
   const l=hls.levels[i];return (l.height?l.height+'p':'HD');
 }
 function fillQuality(){
-  const menu=$('qMenu');menu.innerHTML='';
+  const menu=$('qMenu');if(!menu){applyChosenQuality();updateQBadge();return}menu.innerHTML='';
   const mk=(label,val,disabled,title)=>{
     const b=document.createElement('button');b.className='qbtn'+(chosenQ===val?' on':'');
     b.textContent=label;b.disabled=!!disabled;if(title)b.title=title;
@@ -1394,8 +1424,6 @@ function stepChannel(dir){
   }
   autoSkipCount=0;play(view[i],true);
 }
-$('prevBtn').onclick=()=>stepChannel(-1);
-$('nextBtn').onclick=()=>stepChannel(1);
 $('shareBtn').onclick=async()=>{
   const url=location.origin+location.pathname+'?src='+$('src').value+(current?'&ch='+encodeURIComponent(current.name):'');
   try{await navigator.clipboard.writeText(url);setStatus('Link copied: '+url)}
@@ -1437,6 +1465,8 @@ setInterval(()=>{if(statsOn)updateStats()},1000);
 
 /* Sort / HD filter / keyboard */
 $('sortSel').onchange=()=>{settings.sort=$('sortSel').value;saveSettings();apply()};
+if($('suggSel'))$('suggSel').onchange=e=>{settings.suggMode=e.target.value;saveSettings();buildSuggestions()};
+window.addEventListener('resize',()=>buildSuggestions());
 $('hdToggle').onclick=()=>{hdOnly=!hdOnly;settings.hdOnly=hdOnly;saveSettings();$('hdToggle').classList.toggle('on',hdOnly);apply()};
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){toggleSettings(false);$('trPop').classList.remove('show');$('qPop').classList.remove('show');$('aPop').classList.remove('show');return}
@@ -1445,7 +1475,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='t'||e.key==='T'){$('ovTranslate').click()}
   if(e.key==='ArrowRight')stepChannel(1);
   if(e.key==='ArrowLeft')stepChannel(-1);
-  if(e.key==='f'||e.key==='F')$('fsBtn').click();
+  if(e.key==='f'||e.key==='F')toggleFullscreen();
   if(e.key==='m'||e.key==='M'){video.muted=!video.muted;settings.muted=video.muted;saveSettings();syncOv()}
 });
 
@@ -1571,7 +1601,7 @@ video.addEventListener('click',e=>{
 });
 video.addEventListener('dblclick',e=>{const r=stageEl.getBoundingClientRect();const x=(e.clientX-r.left)/r.width;
   if(x<0.35)doSeek(-1);else if(x>0.65)doSeek(1);
-  else{clearTimeout(centerTapTimer);$('fsBtn').click();}});
+  else{clearTimeout(centerTapTimer);toggleFullscreen();}});
 $('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')showOverlay()});
 $('ovPlay').onclick=()=>{video.paused?video.play().catch(()=>{}):video.pause();showOverlay(true);setTimeout(syncOv,60)};
 $('ovPrev').onclick=()=>{stepChannel(-1);showOverlay()};
@@ -1594,8 +1624,8 @@ function buildAPop(){
   });
 }
 $('ovAspect').onclick=e=>{e.stopPropagation();buildAPop();$('qPop').classList.remove('show');$('trPop').classList.remove('show');$('aPop').classList.toggle('show');showOverlay(true)};
-$('ovPip').onclick=()=>$('pipBtn').click();
-$('ovFull').onclick=()=>$('fsBtn').click();
+$('ovPip').onclick=togglePip;
+$('ovFull').onclick=toggleFullscreen;
 document.addEventListener('click',e=>{if(!$('qPop').contains(e.target)&&e.target.id!=='ovQuality')$('qPop').classList.remove('show');if(!$('aPop').contains(e.target)&&e.target.id!=='ovAspect')$('aPop').classList.remove('show');if(!$('trPop').contains(e.target)&&!$('ovTranslate').contains(e.target))$('trPop').classList.remove('show')});
 setInterval(()=>{if($('overlay').classList.contains('show')||video.paused)syncOv()},1000);syncOv();showOverlay(true);
 document.addEventListener('keydown',e=>{
@@ -1892,7 +1922,7 @@ $('filterSel').value=FILTERS[settings.filter]?settings.filter:'normal';
 $('audioSel').value=AUDIO[settings.audio]?settings.audio:'normal';
 $('aspectSel').value=settings.aspect;$('speedSel').value=settings.speed;
 video.playbackRate=+settings.speed||1;
-$('sortSel').value=settings.sort;
+$('sortSel').value=settings.sort;if($('suggSel'))$('suggSel').value=settings.suggMode||'auto';
 $('hdToggle').classList.toggle('on',hdOnly);
 $('favToggle').classList.toggle('on',favOnly);
 if([...$('src').options].some(o=>o.value===settings.source))$('src').value=settings.source;

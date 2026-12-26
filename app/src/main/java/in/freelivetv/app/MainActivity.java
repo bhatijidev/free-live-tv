@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
     static final int GOLD = Color.parseColor("#FFB020");
 
     static class Channel {
-        String name, logo, cat, url, q, id = "", lang = "";
+        String name, logo, cat, url, q, id = "", lang = "", country = "";
     }
 
     final String[][] SOURCES = {
@@ -160,6 +160,9 @@ public class MainActivity extends Activity {
 
     final List<Channel> all = new ArrayList<>();
     final List<Channel> baseAll = new ArrayList<>();
+    final List<Channel> globalAll = new ArrayList<>();
+    boolean globalLoading = false;
+    int suggMode = 0; // 0 auto (mobile off, big screen on), 1 on, 2 off
     final List<Channel> view = new ArrayList<>();
     final java.util.Map<String, List<Channel>> sourceCache = new HashMap<>();
     final java.util.Map<String, Set<String>> langSetCache = new HashMap<>();
@@ -336,6 +339,7 @@ public class MainActivity extends Activity {
         workingUrls.addAll(prefs.getStringSet("working", new HashSet<>()));
         deadUrls.addAll(prefs.getStringSet("dead", new HashSet<>()));
         seekSec = Math.max(1, Math.min(120, prefs.getInt("seekSec", 10)));
+        suggMode = clamp(prefs.getInt("suggMode", 0), 0, 2);
         trSrc = prefs.getString("trSrc", "en"); trDst = prefs.getString("trDst", "hi");
         trVoice = prefs.getBoolean("trVoice", false);
         aspectMode = prefs.getString("aspect", "fit");
@@ -703,47 +707,11 @@ public class MainActivity extends Activity {
         favBtn = smallBtn(""); setIcon(favBtn, "star", GOLD); favBtn.setContentDescription("Add to favorites");
         favBtn.setOnClickListener(v -> toggleFav(current));
         now.addView(favBtn);
-        Button fs = smallBtn(""); setIcon(fs, "full", TEXT); fs.setContentDescription("Fullscreen");
-        fs.setOnClickListener(v -> toggleFullscreen());
-        now.addView(fs);
         root.addView(now);
         status = tv("", 12, Color.parseColor("#FF8A90"), false);
         status.setPadding(dp(14), dp(2), dp(14), dp(2));
         statusBar = status; root.addView(status);
-        LinearLayout qWrap = new LinearLayout(this);
-        qWrap.setOrientation(LinearLayout.HORIZONTAL);
-        qWrap.setGravity(Gravity.CENTER_VERTICAL);
-        qWrap.setPadding(dp(12), dp(4), dp(12), dp(2));
-        TextView qLab = tv("Quality", 12, MUTED, true);
-        LinearLayout.LayoutParams qLabLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        qLabLp.rightMargin = dp(8);
-        qWrap.addView(qLab, qLabLp);
-        qualityRow = new LinearLayout(this);
-        qualityRow.setOrientation(LinearLayout.HORIZONTAL);
-        qWrap.addView(qualityRow, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        qualityScroll = qWrap;
-        root.addView(qWrap);
-        buildQualityRow();
 
-        // Main controls only: Prev / Next (everything else is in Settings, above)
-        LinearLayout ctl = new LinearLayout(this);
-        ctl.setOrientation(LinearLayout.HORIZONTAL);
-        ctl.setGravity(Gravity.CENTER_VERTICAL);
-        ctl.setPadding(dp(12), dp(4), dp(12), dp(4));
-        Button prev = smallBtn("Prev"); setIcon(prev, "prev", TEXT);
-        prev.setOnClickListener(v -> stepChannel(-1));
-        ctl.addView(prev);
-        Button next = smallBtn("Next"); setIcon(next, "next", TEXT);
-        next.setOnClickListener(v -> stepChannel(1));
-        ctl.addView(next);
-        TextView ctlNote = tv("Everything else is in Settings", 12, MUTED, false); setIcon(ctlNote, "gear", MUTED);
-        ctlNote.setSingleLine(true); ctlNote.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams ctlNoteLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        ctlNoteLp.leftMargin = dp(10);
-        ctl.addView(ctlNote, ctlNoteLp);
-        this.ctlScroll = ctl;
-        root.addView(ctl);
 
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -754,7 +722,7 @@ public class MainActivity extends Activity {
         controls.setGravity(Gravity.CENTER_VERTICAL);
         controls.setPadding(dp(12), dp(8), dp(12), dp(4));
         search = new EditText(this);
-        search.setHint("Search channels…");
+        search.setHint("Search all countries…");
         search.setHintTextColor(MUTED); search.setTextColor(TEXT); search.setTextSize(15);
         search.setBackground(bg(CARD, 12, BORDER));
         search.setPadding(dp(14), dp(10), dp(14), dp(10));
@@ -994,6 +962,14 @@ public class MainActivity extends Activity {
             sortBtn.setText("Sort: " + (sortAz ? "Name A–Z" : "Default"));
             apply();
         });
+        String[] suggNames = {"Auto — off on mobile, on on big screen", "Always on", "Always off"};
+        Button suggBtn = settingRow(box, "Best Suggestions: " + suggNames[suggMode]);
+        suggBtn.setOnClickListener(v -> {
+            suggMode = (suggMode + 1) % 3;
+            prefs.edit().putInt("suggMode", suggMode).apply();
+            suggBtn.setText("Best Suggestions: " + suggNames[suggMode]);
+            buildSuggestions();
+        });
         Button favBtn2 = settingRow(box, "Favorites only: " + (favOnly ? "ON" : "OFF"));
         favBtn2.setOnClickListener(v -> {
             favOnly = !favOnly;
@@ -1036,14 +1012,14 @@ public class MainActivity extends Activity {
                 .remove("audioPreset").remove("clarityIdx").remove("sleepIdx").remove("brightIdx")
                 .remove("quality").remove("hdOnly").remove("sortAz").remove("favOnly")
                 .remove("sourceIdx").remove("cat").remove("volumePercent")
-                .remove("aspect").remove("seekSec")
+                .remove("aspect").remove("seekSec").remove("suggMode")
                 .remove("trSrc").remove("trDst").remove("trVoice")
                 .apply();
         audioPreset = 0; clarityIdx = 0; sleepIdx = 0; brightIdx = 0;
         chosenQuality = "auto"; hdOnly = false; sortAz = false; favOnly = false;
         sourceIdx = detectLocationSourceIdx();
         autoLocationLabel = SOURCES[sourceIdx][0];
-        cat = "All"; aspectMode = "fit"; seekSec = 10;
+        cat = "All"; aspectMode = "fit"; seekSec = 10; suggMode = 0;
         trSrc = "en"; trDst = "hi"; trVoice = false;
         applyBrightness(); applyClarity(); scheduleSleep(); applyAudio(); applyAspect();
         buildQualityRow(); syncTrButtons();
@@ -1720,6 +1696,7 @@ public class MainActivity extends Activity {
     }
 
     void buildQualityRow() {
+        if (qualityRow == null) return;
         if (ovQualityBtn != null)
             ovQualityBtn.setText(chosenQuality.equals("auto") ? "Auto" : chosenQuality + "p");
         if (qualityRow == null) return;
@@ -2125,7 +2102,9 @@ public class MainActivity extends Activity {
     void buildSuggestions() {
         if (suggRow == null) return;
         suggRow.removeAllViews();
-        boolean show = !all.isEmpty() && !favOnly
+        boolean suggOn = suggMode == 1 || (suggMode == 0
+                && getResources().getConfiguration().smallestScreenWidthDp >= 600);
+        boolean show = suggOn && !all.isEmpty() && !favOnly
                 && (search == null || search.getText().toString().trim().isEmpty());
         if (suggTitle != null) suggTitle.setVisibility(show ? View.VISIBLE : View.GONE);
         if (!show) return;
@@ -2165,6 +2144,19 @@ public class MainActivity extends Activity {
 
     int suggScore(Channel c, Set<String> history, Map<String, Integer> favCats) {
         int s = 0;
+        // Suggestions in your language first
+        String pref = langCode;
+        if (pref.equals("all")) {
+            java.util.Map<String,String> m = new HashMap<>();
+            m.put("hi","hin"); m.put("en","eng"); m.put("ur","urd"); m.put("bn","ben");
+            m.put("pa","pan"); m.put("ta","tam"); m.put("te","tel"); m.put("mr","mar");
+            m.put("gu","guj"); m.put("ml","mal"); m.put("kn","kan"); m.put("ar","ara");
+            m.put("es","spa"); m.put("fr","fra"); m.put("de","deu");
+            pref = m.getOrDefault(Locale.getDefault().getLanguage(), "eng");
+        }
+        Set<String> keep = langKeep.get(pref);
+        if (keep != null && keep.contains(c.url)) s += 45;
+        if (c.lang != null && !c.lang.isEmpty() && pref.equals("hin") && c.lang.contains("hindi")) s += 45;
         if (deadUrls.contains(c.url)) s -= 100;
         if (workingUrls.contains(c.url)) s += 30;
         if (favs.contains(c.url)) s += 50;
@@ -2233,6 +2225,8 @@ public class MainActivity extends Activity {
                 cur.logo = lm.find() ? lm.group(1) : "";
                 Matcher im = idP.matcher(line);
                 cur.id = im.find() ? im.group(1) : "";
+                int dot = cur.id.lastIndexOf('.');
+                cur.country = dot >= 0 ? cur.id.substring(dot + 1).toUpperCase() : "";
                 Matcher gm = groupP.matcher(line);
                 cur.cat = gm.find() ? gm.group(1).split(";")[0].trim() : "General";
                 if (cur.cat.isEmpty()) cur.cat = "General";
@@ -2277,11 +2271,39 @@ public class MainActivity extends Activity {
 
     void hideQDrop() { if (qDrop != null) qDrop.setVisibility(View.GONE); }
 
+
+    void ensureGlobalSearch() {
+        if (!globalAll.isEmpty() || globalLoading || "index".equals(currentSource)) return;
+        globalLoading = true;
+        pool.execute(() -> {
+            try {
+                List<Channel> parsed = fetchSource("index");
+                runOnUiThread(() -> {
+                    globalAll.clear(); globalAll.addAll(parsed); globalLoading = false;
+                    if (search != null && search.getText().toString().trim().length() >= 2) {
+                        apply(); showQDrop();
+                    }
+                });
+            } catch (Exception e) { globalLoading = false; }
+        });
+    }
+
+    List<Channel> searchPool() {
+        String q = search == null ? "" : search.getText().toString().trim();
+        if (q.length() < 2 || globalAll.isEmpty()) return all;
+        List<Channel> out = new ArrayList<>(all);
+        Set<String> seen = new HashSet<>();
+        for (Channel c : all) seen.add(c.url);
+        for (Channel c : globalAll) if (seen.add(c.url)) out.add(c);
+        return out;
+    }
+
     void showQDrop() {
         if (qDrop == null || search == null) return;
         String q = search.getText().toString().trim().toLowerCase();
+        if (q.length() >= 2) ensureGlobalSearch();
         List<Channel> scored = new ArrayList<>();
-        for (Channel c : all) {
+        for (Channel c : searchPool()) {
             String hay = (c.cat + " " + c.name).toLowerCase();
             if (!adultMode && (hay.contains("adult") || hay.contains("xxx") || hay.contains("18+"))) continue;
             if (qScore(c, q) > -900) scored.add(c);
@@ -2300,7 +2322,7 @@ public class MainActivity extends Activity {
         qDrop.removeAllViews();
         TextView head = tv(q.isEmpty()
                 ? "Favourite / working — tap to play directly"
-                : " Tap to play directly — " + qPicks.size() + " suggestion", 11, MUTED, true);
+                : "All countries — tap to play directly — " + qPicks.size() + " suggestion", 11, MUTED, true);
         head.setPadding(dp(8), dp(4), dp(8), dp(6));
         qDrop.addView(head);
         if (qPicks.isEmpty()) {
@@ -2325,7 +2347,7 @@ public class MainActivity extends Activity {
             nm.setSingleLine(true);
             nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
             texts.addView(nm);
-            String meta = c.cat + (c.q.isEmpty() ? "" : " · " + c.q)
+            String meta = c.cat + (c.country.length() == 2 ? " · " + c.country : "") + (c.q.isEmpty() ? "" : " · " + c.q)
                     + (workingUrls.contains(c.url) ? " · Working" : "")
                     + (deadUrls.contains(c.url) ? " · Offline" : "");
             TextView mt = tv(meta, 12, MUTED, false);
@@ -2381,9 +2403,10 @@ public class MainActivity extends Activity {
 
     void apply() {
         String q = search.getText().toString().trim().toLowerCase();
+        if (q.length() >= 2) ensureGlobalSearch();
         view.clear();
-        for (Channel c : all) {
-            if (!cat.equals("All") && !c.cat.equals(cat)) continue;
+        for (Channel c : searchPool()) {
+            if (q.isEmpty() && !cat.equals("All") && !c.cat.equals(cat)) continue;
             if (favOnly && !favs.contains(c.url)) continue;
             if (hdOnly && !(c.q.contains("720") || c.q.contains("1080") || c.q.contains("4K"))) continue;
             if (!q.isEmpty() && !c.name.toLowerCase().contains(q)
@@ -2393,7 +2416,7 @@ public class MainActivity extends Activity {
         if (sortAz) view.sort((a, b) -> healthRank(a) != healthRank(b)
                 ? healthRank(a) - healthRank(b) : a.name.compareToIgnoreCase(b.name));
         else view.sort((a, b) -> healthRank(a) - healthRank(b));
-        countTv.setText(view.size() + " channels" + (favOnly ? " in favorites" : "")
+        countTv.setText(view.size() + " channels" + (!q.isEmpty() ? " in all countries" : "") + (favOnly ? " in favorites" : "")
                 + (!cat.equals("All") ? " · " + cat : "")
                 + (!langCode.equals("all") ? " ·  " + langLabel : ""));
         adapter.notifyDataSetChanged();
