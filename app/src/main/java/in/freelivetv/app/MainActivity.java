@@ -38,6 +38,9 @@ import android.media.AudioManager;
 import android.content.Context;
 import android.view.MotionEvent;
 import android.provider.Settings;
+import android.graphics.Matrix;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.RenderEffect;
@@ -133,6 +136,14 @@ public class MainActivity extends Activity {
     String cat = "All";
     boolean favOnly = false, fullscreen = false, hdOnly = false, sortAz = false, adultMode = false;
     LinearLayout overlayBar; TextView ovTitle; Button ovPlayBtn, adultBtn;
+    FrameLayout playerBox; LinearLayout headerBar, nowBar; View statusBar;
+    HorizontalScrollView qualityScroll, ctlScroll;
+    Button ovAspectBtn, aspectBtn;
+    String aspectMode = "fit";
+    int videoW = 0, videoH = 0;
+    final String[][] ASPECTS = {{"fit","Fit","Poora video, kaale kinare"},{"fill","Fill","Screen bhare, kinare kate"},
+        {"16:9","16:9","Widescreen"},{"4:3","4:3","Purana TV"},{"21:9","21:9","Cinema"},
+        {"stretch","Stretch","Kheench kar bhare"},{"zoom","Zoom","Bada karke bhare"}};
     int audioPreset = 0, sleepIdx = 0, brightIdx = 0;
     Equalizer eq; BassBoost bassBoost; LoudnessEnhancer loudness;
     final Handler handler = new Handler(Looper.getMainLooper());
@@ -198,6 +209,7 @@ public class MainActivity extends Activity {
         seekSec = prefs.getInt("seekSec", 10);
         trSrc = prefs.getString("trSrc", "en"); trDst = prefs.getString("trDst", "hi");
         trVoice = prefs.getBoolean("trVoice", false);
+        aspectMode = prefs.getString("aspect", "fit");
         buildUi();
         load(SOURCES[0][1]);
     }
@@ -208,7 +220,7 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(BG);
 
         // Header
-        LinearLayout header = new LinearLayout(this);
+        LinearLayout header = new LinearLayout(this); headerBar = header;
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(14), dp(10), dp(14), dp(6));
@@ -223,7 +235,7 @@ public class MainActivity extends Activity {
         root.addView(header);
 
         // Player
-        FrameLayout playerBox = new FrameLayout(this);
+        playerBox = new FrameLayout(this);
         playerBox.setBackgroundColor(Color.BLACK);
         video = new TextureView(this);
         playerBox.addView(video, new FrameLayout.LayoutParams(
@@ -327,6 +339,10 @@ public class MainActivity extends Activity {
         overlayBar.addView(ovLive);
         View ovSp = new View(this);
         overlayBar.addView(ovSp, new LinearLayout.LayoutParams(0, 1, 1));
+        ovAspectBtn = ovBtn(aspectLabel());
+        ovAspectBtn.setTextSize(13);
+        ovAspectBtn.setOnClickListener(v -> showAspectMenu());
+        overlayBar.addView(ovAspectBtn);
         Button ovQ = ovBtn("Quality");
         ovQ.setTextSize(13);
         ovQ.setOnClickListener(v -> showQualityMenu());
@@ -337,6 +353,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         int w = getResources().getDisplayMetrics().widthPixels;
         root.addView(playerBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, w * 9 / 16));
+        playerBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> applyAspect());
         video.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             public void onSurfaceTextureAvailable(SurfaceTexture st, int w2, int h2) {
                 surface = new Surface(st);
@@ -401,7 +418,7 @@ public class MainActivity extends Activity {
         });
 
         // Now playing bar
-        LinearLayout now = new LinearLayout(this);
+        LinearLayout now = new LinearLayout(this); nowBar = now;
         now.setOrientation(LinearLayout.HORIZONTAL);
         now.setGravity(Gravity.CENTER_VERTICAL);
         now.setBackgroundColor(CARD);
@@ -421,7 +438,7 @@ public class MainActivity extends Activity {
         root.addView(now);
         status = tv("", 12, Color.parseColor("#FF8A90"), false);
         status.setPadding(dp(14), dp(2), dp(14), dp(2));
-        root.addView(status);
+        statusBar = status; root.addView(status);
         LinearLayout qWrap = new LinearLayout(this);
         qWrap.setOrientation(LinearLayout.HORIZONTAL);
         qWrap.setGravity(Gravity.CENTER_VERTICAL);
@@ -430,7 +447,7 @@ public class MainActivity extends Activity {
         qualityRow = new LinearLayout(this);
         qualityRow.setOrientation(LinearLayout.HORIZONTAL);
         qWrap.addView(qualityRow);
-        HorizontalScrollView qScroll = new HorizontalScrollView(this);
+        HorizontalScrollView qScroll = new HorizontalScrollView(this); qualityScroll = qScroll;
         qScroll.setHorizontalScrollBarEnabled(false);
         qScroll.addView(qWrap);
         root.addView(qScroll);
@@ -486,13 +503,16 @@ public class MainActivity extends Activity {
             Toast.makeText(this, brightIdx == 0 ? "Brightness: Auto" : "Brightness: " + (int) (brights[brightIdx] * 100) + "%", Toast.LENGTH_SHORT).show();
         });
         ctl.addView(brightBtn);
+        aspectBtn = smallBtn("📐 " + aspectLabel());
+        aspectBtn.setOnClickListener(v -> showAspectMenu());
+        ctl.addView(aspectBtn);
         Button seekBtn = smallBtn("⏪ Seek " + seekSec + "s");
         seekBtn.setOnClickListener(v -> showSeekSettings(seekBtn));
         ctl.addView(seekBtn);
         Button trBtn = smallBtn("🌐 Translate");
         trBtn.setOnClickListener(v -> showTranslateSettings(trBtn));
         ctl.addView(trBtn);
-        HorizontalScrollView ctlScroll = new HorizontalScrollView(this);
+        HorizontalScrollView ctlScroll = new HorizontalScrollView(this); this.ctlScroll = ctlScroll;
         ctlScroll.setHorizontalScrollBarEnabled(false);
         ctlScroll.addView(ctl);
         root.addView(ctlScroll);
@@ -899,12 +919,96 @@ public class MainActivity extends Activity {
         handler.postDelayed(hideGestureInd, 850);
     }
 
+    String aspectLabel() {
+        for (String[] a : ASPECTS) if (a[0].equals(aspectMode)) return a[1];
+        return "Fit";
+    }
+
+    void showAspectMenu() {
+        String[] items = new String[ASPECTS.length];
+        int sel = 0;
+        for (int i = 0; i < ASPECTS.length; i++) {
+            items[i] = ASPECTS[i][1] + " — " + ASPECTS[i][2];
+            if (ASPECTS[i][0].equals(aspectMode)) sel = i;
+        }
+        new AlertDialog.Builder(this).setTitle("📐 Screen / Aspect ratio")
+                .setSingleChoiceItems(items, sel, (d, which) -> {
+                    aspectMode = ASPECTS[which][0];
+                    prefs.edit().putString("aspect", aspectMode).apply();
+                    if (ovAspectBtn != null) ovAspectBtn.setText(aspectLabel());
+                    if (aspectBtn != null) aspectBtn.setText("📐 " + aspectLabel());
+                    applyAspect();
+                    Toast.makeText(this, "Screen: " + aspectLabel(), Toast.LENGTH_SHORT).show();
+                    d.dismiss();
+                }).setNegativeButton("Cancel", null).show();
+    }
+
+    /** TextureView transform: fit / fill / 16:9 / 4:3 / 21:9 / stretch / zoom. */
+    void applyAspect() {
+        if (video == null || playerBox == null) return;
+        int W = playerBox.getWidth(), H = playerBox.getHeight();
+        if (W <= 0 || H <= 0) return;
+        float sx = 1f, sy = 1f;
+        float vw = videoW > 0 ? videoW : 16f, vh = videoH > 0 ? videoH : 9f;
+        switch (aspectMode) {
+            case "stretch":
+                sx = 1f; sy = 1f; break;
+            case "fill":
+            case "zoom": {
+                float scale = Math.max(W / vw, H / vh) * ("zoom".equals(aspectMode) ? 1.35f : 1f);
+                sx = scale * vw / W; sy = scale * vh / H; break;
+            }
+            case "16:9": case "4:3": case "21:9": {
+                float r = "16:9".equals(aspectMode) ? 16f / 9f
+                        : "4:3".equals(aspectMode) ? 4f / 3f : 21f / 9f;
+                float bw, bh;
+                if (W / (float) H > r) { bh = H; bw = H * r; } else { bw = W; bh = W / r; }
+                sx = bw / W; sy = bh / H; break;
+            }
+            default: { // fit
+                float scale = Math.min(W / vw, H / vh);
+                sx = scale * vw / W; sy = scale * vh / H; break;
+            }
+        }
+        Matrix m = new Matrix();
+        m.setScale(sx, sy, W / 2f, H / 2f);
+        video.setTransform(m);
+    }
+
     void toggleFullscreen() {
         fullscreen = !fullscreen;
-        body.setVisibility(fullscreen ? View.GONE : View.VISIBLE);
+        int vis = fullscreen ? View.GONE : View.VISIBLE;
+        if (headerBar != null) headerBar.setVisibility(vis);
+        if (nowBar != null) nowBar.setVisibility(vis);
+        if (statusBar != null) statusBar.setVisibility(vis);
+        if (qualityScroll != null) qualityScroll.setVisibility(vis);
+        if (ctlScroll != null) ctlScroll.setVisibility(vis);
+        if (body != null) body.setVisibility(vis);
+        // Player takes the whole screen in fullscreen, 16:9 box otherwise.
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) playerBox.getLayoutParams();
+        if (fullscreen) { lp.height = 0; lp.weight = 1; }
+        else {
+            lp.weight = 0;
+            lp.height = getResources().getDisplayMetrics().widthPixels * 9 / 16;
+        }
+        playerBox.setLayoutParams(lp);
         setRequestedOrientation(fullscreen
                 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        // Immersive: hide status/navigation bars in fullscreen.
+        try {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) {
+                if (fullscreen) {
+                    c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                } else {
+                    c.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                }
+            }
+        } catch (Exception ignored) {}
+        if (overlayBar != null) { overlayBar.setVisibility(View.VISIBLE); scheduleOverlayHide(); }
+        handler.postDelayed(this::applyAspect, 120);
     }
 
     @Override public void onBackPressed() {
@@ -973,6 +1077,7 @@ public class MainActivity extends Activity {
                 return true;
             });
             mp.setOnVideoSizeChangedListener((m, w2, h2) -> {
+                if (w2 > 0 && h2 > 0) { videoW = w2; videoH = h2; applyAspect(); }
                 if (current != null && w2 > 0) {
                     nowMeta.setText(current.cat + " · " + w2 + "x" + h2 + " · Live");
                     qBadge.setText((chosenQuality.equals("auto") ? "AUTO · " : chosenQuality + "p · ") + h2 + "p");
