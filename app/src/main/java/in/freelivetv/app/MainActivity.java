@@ -484,6 +484,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.END);
         qp.topMargin = dp(10); qp.rightMargin = dp(10);
+        qBadge.setAlpha(0f);
         playerBox.addView(qBadge, qp);
         gestureBox = new LinearLayout(this);
         gestureBox.setOrientation(LinearLayout.VERTICAL);
@@ -1606,7 +1607,8 @@ public class MainActivity extends Activity {
                 if (w2 > 0 && h2 > 0) { videoW = w2; videoH = h2; applyAspect(); }
                 if (current != null && w2 > 0) {
                     nowMeta.setText(current.cat + " · " + w2 + "x" + h2);
-                    qBadge.setText((chosenQuality.equals("auto") ? "AUTO · " : chosenQuality + "p · ") + h2 + "p");
+                    String qt = (chosenQuality.equals("auto") ? "AUTO · " : chosenQuality + "p · ") + h2 + "p";
+                    if (!qt.equals(qBadge.getText().toString())) { qBadge.setText(qt); flashQBadge(); }
                 }
             });
             mp.setOnErrorListener((m, what, extra) -> {
@@ -1697,6 +1699,15 @@ public class MainActivity extends Activity {
         });
     }
 
+    Runnable qBadgeHide;
+    void flashQBadge() {
+        if (qBadge == null) return;
+        qBadge.animate().cancel();
+        qBadge.animate().alpha(1f).setDuration(200).start();
+        if (qBadgeHide != null) handler.removeCallbacks(qBadgeHide);
+        qBadgeHide = () -> { if (qBadge != null) qBadge.animate().alpha(0f).setDuration(400).start(); };
+        handler.postDelayed(qBadgeHide, 2200);
+    }
     void buildQualityRow() {
         if (qualityRow == null) return;
         if (ovQualityBtn != null)
@@ -1727,7 +1738,7 @@ public class MainActivity extends Activity {
         if (current == null) return;
         if (chosenQuality.equals("auto")) {
             if (announce) { status.setText("Quality: Auto — best for your internet"); playUrl(current.url); }
-            qBadge.setText("AUTO");
+            qBadge.setText("AUTO"); flashQBadge();
             return;
         }
         int target = Integer.parseInt(chosenQuality);
@@ -1804,7 +1815,7 @@ public class MainActivity extends Activity {
                 .setSingleChoiceItems(labels, checked, (d, which) -> {
                     chosenQuality = values[which];
                     prefs.edit().putString("quality", chosenQuality).apply();
-                    buildQualityRow(); applyQuality(true); d.dismiss();
+                    buildQualityRow(); applyQuality(true); flashQBadge(); d.dismiss();
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
