@@ -213,7 +213,7 @@ footer b{color:var(--text)}
 #ovPip{display:none}.obtn .lbl-long{display:none}}
 
 @media(max-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}main{padding:10px}.logo{font-size:19px}.stage{max-height:none}}
-.ic{width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}</style>
+.ic.lg{width:30px;height:30px}.ic{width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}</style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/></symbol>
@@ -230,13 +230,31 @@ footer b{color:var(--text)}
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
 <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5v14M19 5l-10 7 10 7z"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></symbol>
+<symbol id="i-rewind" viewBox="0 0 24 24"><path d="M11 5 4 12l7 7zM20 5l-7 7 7 7z"/></symbol>
+<symbol id="i-forward" viewBox="0 0 24 24"><path d="m13 5 7 7-7 7zM4 5l7 7-7 7z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-exit" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+<symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="7" height="5" rx="1"/></symbol>
+<symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9l6 6M22 9l-6 6"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M6 21h12M12 6H5m7 0h7M5 6l-2.5 6a3.5 3.5 0 0 0 5 0zM19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/></symbol>
+<symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18v3h3l5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.3-9.3-9A5.2 5.2 0 0 1 12 6.5 5.2 5.2 0 0 1 21.3 11C19 15.7 12 20 12 20z"/></symbol>
 </defs></svg>
 <svg width="0" height="0" style="position:absolute"><defs>
 <filter id="sharpenFilter"><feConvolveMatrix id="sharpMatrix" order="3" preserveAlpha="true" kernelMatrix="0 0 0 0 1 0 0 0 0"/></filter>
 </defs></svg>
 <header>
   <div class="hrow">
-    <div class="logo"><div class="mark">▶</div>Free&nbsp;<span>Live TV</span></div>
+    <div class="logo"><div class="mark"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg></div>Free&nbsp;<span>Live TV</span></div>
     <div class="live-dot"><i></i>LIVE</div>
     <div class="search">
       <div class="qwrap"><input id="q" type="search" placeholder="Search channels… e.g. Aaj Tak, DD, music" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qDrop" aria-autocomplete="list"><div id="qDrop" class="qdrop" role="listbox" aria-label="Channel suggestions"></div></div>
@@ -328,19 +346,19 @@ footer b{color:var(--text)}
     <div class="stage" id="stage">
       <video id="video" playsinline poster=""></video>
       <div class="spinner" id="spinner"><div class="ring"></div><p id="spinText">Loading…</p></div>
-      <button class="bigplay" id="bigPlay" aria-label="Play"><span>▶</span></button>
+      <button class="bigplay" id="bigPlay" aria-label="Play"><span><svg class="ic lg" aria-hidden="true"><use href="#i-play"></use></svg></span></button>
       <div class="qbadge" id="qBadge">AUTO</div>
-      <div class="gesture-ind" id="gestureInd" aria-live="polite"><div class="gi-icon" id="giIcon">☀</div><div class="gi-label" id="giLabel">Brightness</div><div class="gi-pct" id="giPct">100%</div><div class="gi-bar"><i id="giFill"></i></div></div>
-      <div class="gesture-hint" id="gestureHint">☀ Left swipe = Brightness &nbsp;·&nbsp;  Right swipe = Volume 200% &nbsp;·&nbsp; ⏪ Double-tap = Seek</div>
-      <div class="seek-ind left" id="seekLeft"><div>⏪<span id="seekLeftTxt">-10s</span><small>back</small></div></div>
-      <div class="seek-ind right" id="seekRight"><div>⏩<span id="seekRightTxt">+10s</span><small>forward</small></div></div>
+      <div class="gesture-ind" id="gestureInd" aria-live="polite"><div class="gi-icon" id="giIcon"><svg class="ic lg" aria-hidden="true"><use href="#i-sun"></use></svg></div><div class="gi-label" id="giLabel">Brightness</div><div class="gi-pct" id="giPct">100%</div><div class="gi-bar"><i id="giFill"></i></div></div>
+      <div class="gesture-hint" id="gestureHint"><svg class="ic" aria-hidden="true"><use href="#i-sun"></use></svg> Left swipe = Brightness &nbsp;·&nbsp; <svg class="ic" aria-hidden="true"><use href="#i-vol"></use></svg> Right swipe = Volume 200% &nbsp;·&nbsp; <svg class="ic" aria-hidden="true"><use href="#i-rewind"></use></svg> Double-tap = Seek</div>
+      <div class="seek-ind left" id="seekLeft"><div><svg class="ic lg" aria-hidden="true"><use href="#i-rewind"></use></svg><span id="seekLeftTxt">-10s</span><small>back</small></div></div>
+      <div class="seek-ind right" id="seekRight"><div><svg class="ic lg" aria-hidden="true"><use href="#i-forward"></use></svg><span id="seekRightTxt">+10s</span><small>forward</small></div></div>
       <div class="caption-box" id="captionBox"></div>
       <div class="overlay" id="overlay">
-        <div class="topbar"><span class="livepill">● LIVE</span><h2 id="ovTitle">Free Live TV</h2></div>
+        <div class="topbar"><span class="livepill"><svg class="ic" aria-hidden="true"><use href="#i-dot"></use></svg> LIVE</span><h2 id="ovTitle">Free Live TV</h2></div>
         <div class="qpop" id="qPop"><h3>Quality</h3><div id="qPopList"></div></div>
         <div class="qpop" id="aPop" style="right:118px"><h3>Screen / Aspect ratio</h3><div id="aPopList"></div></div>
         <div class="qpop trpop" id="trPop" role="dialog" aria-label="Translator settings">
-          <h3> Translator — change language</h3>
+          <h3><svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg> Translator — change language</h3>
           <p>Subtitles will be shown in another language, from the channel's subtitles if available, otherwise by listening through the mic.</p>
           <button class="tbtn" id="trPopCc"><span>Subtitle (CC)</span><span class="st" id="trPopCcSt">OFF</span></button>
           <button class="tbtn" id="trPopVoice"><span>Translated voice</span><span class="st" id="trPopVoiceSt">OFF</span></button>
@@ -352,19 +370,19 @@ footer b{color:var(--text)}
         <div class="botbar">
           <div class="progressline"><i></i></div>
           <div class="row">
-            <button class="obtn" id="ovPlay" title="Play / Pause">▶</button>
-            <button class="obtn" id="ovPrev" title="Previous channel">⏮</button>
-            <button class="obtn" id="ovNext" title="Next channel">⏭</button>
-            <button class="obtn" id="ovMute" title="Mute"></button>
+            <button class="obtn" id="ovPlay" title="Play / Pause"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg></button>
+            <button class="obtn" id="ovPrev" title="Previous channel"><svg class="ic" aria-hidden="true"><use href="#i-prev"></use></svg></button>
+            <button class="obtn" id="ovNext" title="Next channel"><svg class="ic" aria-hidden="true"><use href="#i-next"></use></svg></button>
+            <button class="obtn" id="ovMute" title="Mute"><svg class="ic" aria-hidden="true"><use href="#i-vol"></use></svg></button>
             <input type="range" id="ovVol" min="0" max="200" value="100" title="Volume (up to 200%)">
             <span class="time" id="ovTime">LIVE</span>
             <span class="sp"></span>
             <button class="obtn small" id="ovCC" title="Subtitle (CC) ON/OFF" aria-label="Subtitle CC on off">CC<span class="lbl-long">&nbsp;Subtitle</span></button>
-            <button class="obtn small" id="ovTranslate" title="Translator — change language" aria-label="Translator"><span class="lbl-long">&nbsp;Translate</span></button>
+            <button class="obtn small" id="ovTranslate" title="Translator — change language" aria-label="Translator"><svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg><span class="lbl-long">&nbsp;Translate</span></button>
             <button class="obtn small" id="ovAspect" title="Aspect ratio">Fit</button>
             <button class="obtn small" id="ovQuality" title="Quality">Auto</button>
-            <button class="obtn" id="ovPip" title="Mini player">▣</button>
-            <button class="obtn" id="ovFull" title="Fullscreen">⛶</button>
+            <button class="obtn" id="ovPip" title="Mini player"><svg class="ic" aria-hidden="true"><use href="#i-pip"></use></svg></button>
+            <button class="obtn" id="ovFull" title="Fullscreen"><svg class="ic" aria-hidden="true"><use href="#i-full"></use></svg></button>
           </div>
         </div>
       </div>
@@ -372,16 +390,16 @@ footer b{color:var(--text)}
     <div class="bufbar" title="Buffer health"><i id="bufFill"></i></div>
     <div class="now">
       <img id="nowLogo" alt="" style="display:none">
-      <div><h1 id="nowName"> Starting a news channel for your location…</h1><p id="nowMeta">A random news channel will play automatically · Free-to-air live streams · No sign-up</p></div>
+      <div><h1 id="nowName"><svg class="ic" aria-hidden="true"><use href="#i-pin"></use></svg> Starting a news channel for your location…</h1><p id="nowMeta">A random news channel will play automatically · Free-to-air live streams · No sign-up</p></div>
       <div class="sp"></div>
-      <button class="fav-btn" id="nowFav" title="Add to favorites">★</button>
+      <button class="fav-btn" id="nowFav" title="Add to favorites"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg></button>
       <button class="btn" id="pipBtn">Mini player</button>
     </div>
     <div class="status" id="status"></div>
     <div class="stats" id="stats"></div>
     <div class="controls">
-      <button class="cbtn" id="prevBtn" title="Previous channel">⏮ Prev</button>
-      <button class="cbtn" id="nextBtn" title="Next channel">Next ⏭</button>
+      <button class="cbtn" id="prevBtn" title="Previous channel"><svg class="ic" aria-hidden="true"><use href="#i-prev"></use></svg> Prev</button>
+      <button class="cbtn" id="nextBtn" title="Next channel">Next <svg class="ic" aria-hidden="true"><use href="#i-next"></use></svg></button>
       <span class="note" style="font-weight:800">Quality</span><div class="qmenu" id="qMenu"></div>
       <span style="flex:1"></span>
       <span class="note">Everything else is in <svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings (above) — click to open the popup</span>
@@ -391,10 +409,10 @@ footer b{color:var(--text)}
       <div class="settings-head">
         <h2><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings — everything is here</h2>
         <span class="note">Changes save on this device. Next time the page opens, your saved settings are used; if none are saved, defaults are used.</span>
-        <button class="cbtn" id="settingsClose">✕ Close</button>
+        <button class="cbtn" id="settingsClose"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg> Close</button>
       </div>
       <div class="set-sec">
-        <h3>▶ Playback &amp; Screen</h3>
+        <h3><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg> Playback &amp; Screen</h3>
         <div class="set-row">
           <label>Speed <select id="speedSel"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label>
           <label>Screen <select id="aspectSel">
@@ -412,26 +430,26 @@ footer b{color:var(--text)}
         </div>
       </div>
       <div class="set-sec">
-        <h3> Tools</h3>
+        <h3><svg class="ic" aria-hidden="true"><use href="#i-tools"></use></svg> Tools</h3>
         <div class="set-row">
           <button class="cbtn" id="shotBtn"> Screenshot</button>
           <button class="cbtn" id="sleepBtn"> Sleep: Off</button>
           <button class="cbtn" id="shareBtn"> Share</button>
           <button class="cbtn" id="statsBtn"> Stats</button>
-          <button class="cbtn" id="fsBtn2">⛶ Fullscreen</button>
+          <button class="cbtn" id="fsBtn2"><svg class="ic" aria-hidden="true"><use href="#i-full"></use></svg> Fullscreen</button>
         </div>
       </div>
       <div class="set-sec">
-        <h3> Channels</h3>
+        <h3><svg class="ic" aria-hidden="true"><use href="#i-tv"></use></svg> Channels</h3>
         <div class="set-row">
           <label>Sort <select id="sortSel" title="Sort channels"><option value="default">Default</option><option value="az">Name A–Z</option><option value="hd">HD first</option></select></label>
           <button class="cbtn" id="hdToggle">HD only</button>
-          <button class="cbtn" id="adultBtn" title="Adults only section"> 18+</button>
+          <button class="cbtn" id="adultBtn" title="Adults only section"><svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg> 18+</button>
         </div>
       </div>
       <div class="set-sec">
     <div class="panel show" id="editPanel">
-      <h2> Deep Edit — Picture &amp; Audio</h2>
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-spark"></use></svg> Deep Edit — Picture &amp; Audio</h2>
       <p>Settings save automatically on this device. Audio enhancer (boost / bass / treble) needs the stream's permission —
       if sound stops after changing audio, tap <b>Reset audio</b> and sound will come back.</p>
       <div class="sliders">
@@ -458,13 +476,13 @@ footer b{color:var(--text)}
       <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
         <button class="cbtn" id="resetPic">Reset picture</button>
         <button class="cbtn" id="resetAudio">Reset audio</button>
-        <button class="cbtn" id="fsBtn">⛶ Fullscreen</button>
+        <button class="cbtn" id="fsBtn"><svg class="ic" aria-hidden="true"><use href="#i-full"></use></svg> Fullscreen</button>
       </div>
     </div>
       </div>
       <div class="set-sec">
     <div class="panel show" id="trPanel">
-      <h2> Live Translator — Caption + Voice</h2>
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg> Live Translator — Caption + Voice</h2>
       <p id="trNote">Captions first come from the channel's own subtitles (if it provides them). If there are no subtitles, browser speech recognition listens through the microphone — keep the mic near the speaker; it will not work with headphones. Support varies by channel; where it is unavailable, a clear message is shown. YouTube-grade dubbing needs a server.</p>
       <div class="tr-grid">
         <div><label class="chk"><input type="checkbox" id="trOn"> Live captions ON</label></div>
@@ -488,7 +506,7 @@ footer b{color:var(--text)}
     </div>
       </div>
       <div class="set-sec">
-        <h3>Legal — public free streams only</h3>
+        <h3><svg class="ic" aria-hidden="true"><use href="#i-scale"></use></svg> Legal — public free streams only</h3>
         <p style="color:var(--muted);font-size:13px;line-height:1.7">
           This app/website <b>does not host, store or re-stream anything</b>. It only lists publicly available,
           free-to-air / free legal streams (iptv-org, Free-TV/IPTV GitHub project,
@@ -506,7 +524,7 @@ footer b{color:var(--text)}
         </p>
       </div>
       <div class="set-sec">
-        <h3>↺ Reset</h3>
+        <h3><svg class="ic" aria-hidden="true"><use href="#i-reset"></use></svg> Reset</h3>
         <div class="set-row">
           <button class="cbtn" id="resetSettings">Reset all settings to default</button>
           <span class="note">Favourites and channel history are kept; only settings return to default.</span>
@@ -515,8 +533,8 @@ footer b{color:var(--text)}
      </div>
     </div>
   </div>
-  <div class="adultbar" id="adultBar"><span> <b>18+ section is open.</b> Adults only. It locks again when you reload or tap Lock.</span><span style="flex:1"></span><button class="cbtn" id="adultLock"> Lock 18+</button></div>
-  <section class="sugg" id="sugg"><h2>★ For you — Best Suggestions</h2>
+  <div class="adultbar" id="adultBar"><span><svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg> <b>18+ section is open.</b> Adults only. It locks again when you reload or tap Lock.</span><span style="flex:1"></span><button class="cbtn" id="adultLock"><svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg> Lock 18+</button></div>
+  <section class="sugg" id="sugg"><h2><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> For you — Best Suggestions</h2>
     <p>Working, favourite and news channels first. Offline channels go last.</p>
     <div class="sugg-row" id="suggRow"></div></section>
   <div class="chips" id="chips"></div>
@@ -529,7 +547,7 @@ footer b{color:var(--text)}
 <div class="modal" id="ageModal" role="dialog" aria-modal="true">
   <div class="box">
     <div style="font-size:44px"></div>
-    <h2>Adults Only (18+)</h2>
+    <h2><svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg> Adults Only (18+)</h2>
     <p>This separate section contains adult channels meant only for viewers aged 18 or older.
     It stays hidden and locked by default.</p>
     <label class="chk"><input type="checkbox" id="ageChk" style="width:20px;height:20px;margin-top:2px">
@@ -738,7 +756,7 @@ function applyLanguage(code){
   if(found)setStatus(' <b>'+found.label+'</b> — '+all.length+' channels found in this list.');
 }
 
-/* ---------- ★ Best suggestions ---------- */
+/* ---------- Best suggestions ---------- */
 function buildSuggestions(){
   const row=$('suggRow'),sec=$('sugg');
   if(!baseAll.length||favOnly||$('q').value.trim()){sec.classList.remove('show');return}
@@ -768,9 +786,9 @@ function buildSuggestions(){
   const frag=document.createDocumentFragment();
   picks.forEach(c=>{
     const d=document.createElement('div');d.className='card'+(current&&current.url===c.url?' playing':'');
-    d.innerHTML=(workingUrls.has(c.url)?'<span class="q" style="background:#0a7d33">✓ Working</span>':c.q?'<span class="q">'+c.q+'</span>':'')+
-      (favs.has(c.url)?'<span class="star">★</span>':'')+
-      '<div class="thumb">'+(c.logo?'<img loading="lazy" decoding="async" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph></span>\'">':'<span class="ph">'+(/radio/i.test(c.cat)?'':/|movie|film/i.test(c.cat)?'':'')+'</span>')+'</div><h3></h3><p>'+c.cat+'</p>';
+    d.innerHTML=(workingUrls.has(c.url)?'<span class="q" style="background:#0a7d33"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> Working</span>':c.q?'<span class="q">'+c.q+'</span>':'')+
+      (favs.has(c.url)?'<span class="star"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg></span>':'')+
+      '<div class="thumb">'+(c.logo?'<img loading="lazy" decoding="async" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph></span>\'">':'<span class="ph">'+(/radio/i.test(c.cat)?'<svg class="ic lg" aria-hidden="true"><use href="#i-radio"></use></svg>':/movie|film/i.test(c.cat)?'<svg class="ic lg" aria-hidden="true"><use href="#i-film"></use></svg>':'<svg class="ic lg" aria-hidden="true"><use href="#i-tv"></use></svg>')+'</span>')+'</div><h3></h3><p>'+c.cat+'</p>';
     d.querySelector('h3').textContent=c.name;
     d.onclick=()=>{autoSkipCount=0;play(c,true)};
     frag.appendChild(d);
@@ -812,7 +830,7 @@ function apply(){
   else view.sort((a,b)=>healthRank(a)-healthRank(b));
   shown=0;grid.innerHTML='';
   countEl.textContent=view.length+' channels'+(favOnly?' in favorites':'')+(cat!=='All'?' · '+cat:'')+(langCode!=='all'?' ·  '+((langAvail.find(l=>l.code===langCode)||{}).label||langCode):'');
-  if(!view.length)showEmpty(favOnly?'No favorites yet. Tap ★ on any channel to save it here.':'No channel found. Try another search.');
+  if(!view.length)showEmpty(favOnly?'No favorites yet. Tap the star icon on any channel to save it here.':'No channel found. Try another search.');
   else $('empty').style.display='none';
   renderMore();
 }
@@ -823,8 +841,8 @@ function renderMore(){
   const frag=document.createDocumentFragment();
   slice.forEach(c=>{
     const d=document.createElement('div');d.className='card'+(current&&current.url===c.url?' playing':'');
-    d.innerHTML=(workingUrls.has(c.url)?'<span class="q" style="background:#0a7d33">✓ Working</span>':deadUrls.has(c.url)?'<span class="q" style="background:#7a1f1f">✕ Offline</span>':c.q?'<span class="q">'+c.q+'</span>':'')+(favs.has(c.url)?'<span class="star">★</span>':'')+
-      '<div class="thumb">'+(c.logo?'<img loading="lazy" decoding="async" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph></span>\'">':'<span class="ph">'+(/radio/i.test(c.cat)?'':/|movie|film/i.test(c.cat)?'':'')+'</span>')+'</div>'+
+    d.innerHTML=(workingUrls.has(c.url)?'<span class="q" style="background:#0a7d33"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> Working</span>':deadUrls.has(c.url)?'<span class="q" style="background:#7a1f1f"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg> Offline</span>':c.q?'<span class="q">'+c.q+'</span>':'')+(favs.has(c.url)?'<span class="star"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg></span>':'')+
+      '<div class="thumb">'+(c.logo?'<img loading="lazy" decoding="async" src="'+c.logo.replace(/"/g,'')+'" alt="" onerror="this.outerHTML=\'<span class=ph></span>\'">':'<span class="ph">'+(/radio/i.test(c.cat)?'<svg class="ic lg" aria-hidden="true"><use href="#i-radio"></use></svg>':/movie|film/i.test(c.cat)?'<svg class="ic lg" aria-hidden="true"><use href="#i-film"></use></svg>':'<svg class="ic lg" aria-hidden="true"><use href="#i-tv"></use></svg>')+'</span>')+'</div>'+
       '<h3></h3><p>'+c.cat+'</p>';
     d.querySelector('h3').textContent=c.name;
     d.onclick=()=>{autoSkipCount=0;play(c,true)};
@@ -857,7 +875,7 @@ function startAttempt(scroll){
   $('nowMeta').textContent=c.cat+(c.q?' · '+c.q:'')+(c.meta?' · '+c.meta:'')+(/radio/i.test(c.cat)?' ·  Live Radio' : /movie|film/i.test(c.cat)?' · Movie':' · Live');
   const lg=$('nowLogo');if(c.logo){lg.src=c.logo;lg.style.display='block';lg.onerror=()=>lg.style.display='none'}else lg.style.display='none';
   $('nowFav').classList.toggle('on',favs.has(c.url));
-  document.title='▶ '+c.name+' — Free Live TV';if(window.syncOv)syncOv();showOverlay&&showOverlay();
+  document.title=c.name+' — Free Live TV';if(window.syncOv)syncOv();showOverlay&&showOverlay();
   setStatus('Connecting to stream…');showSpin(true,'Connecting…');$('bigPlay').classList.remove('show');
   if(hls){hls.destroy();hls=null}
   video.removeAttribute('src');video.load();
@@ -866,7 +884,7 @@ function startAttempt(scroll){
     // Radio (mp3/aac) or movie file (mp4/webm): direct native player, ultra fast
     video.src=url;
     video.onplaying=()=>{showSpin(false);markWorking(c.url);autoSkipCount=0;
-      setStatus(attemptIdx>0?'Playing via alternate source ✓':(autoStart?autoStartMsg:''));buildSuggestions()};
+      setStatus(attemptIdx>0?'Playing via alternate source':(autoStart?autoStartMsg:''));buildSuggestions()};
     video.onerror=()=>nextAttempt();
     video.onended=()=>{setStatus('Finished — playing the next suggestion…');
       const idx=view.findIndex(x=>x.url===c.url);const nxt=view[(idx+1)%view.length];
@@ -878,7 +896,7 @@ function startAttempt(scroll){
   }else if(window.Hls&&Hls.isSupported()){
     hls=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:60,maxMaxBufferLength:120,backBufferLength:30,maxBufferSize:60*1000*1000,startLevel:-1,abrEwmaDefaultEstimate:1500000,capLevelToPlayerSize:true,fragLoadingMaxRetry:6,manifestLoadingMaxRetry:4,levelLoadingMaxRetry:6});
     hls.loadSource(url);hls.attachMedia(video);
-    hls.on(Hls.Events.MANIFEST_PARSED,()=>{setStatus(attemptIdx>0?'Playing via alternate source ✓':(autoStart?autoStartMsg:''));markWorking(c.url);autoSkipCount=0;fillQuality();
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>{setStatus(attemptIdx>0?'Playing via alternate source':(autoStart?autoStartMsg:''));markWorking(c.url);autoSkipCount=0;fillQuality();
       video.play().catch(()=>{
         // Browser blocks autoplay with sound — play muted, sound on tap
         video.muted=true;
@@ -976,7 +994,7 @@ function showQDrop(){
   qSel=qPicks.length?0:-1;
   d.innerHTML='';
   const h=document.createElement('div');h.className='qh';
-  h.textContent=q?(' Tap to play directly — '+qPicks.length+' suggestion'):'★ Favourite / working channels — tap to play directly';
+  h.innerHTML=q?('<svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg> Tap to play directly — '+qPicks.length+' suggestion'):'<svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> Favourite / working channels — tap to play directly';
   d.appendChild(h);
   if(!qPicks.length){
     const e=document.createElement('div');e.className='qempty';
@@ -987,16 +1005,16 @@ function showQDrop(){
     const b=document.createElement('button');b.type='button';b.className='qitem'+(i===qSel?' sel':'');
     b.setAttribute('role','option');b.setAttribute('aria-selected',i===qSel?'true':'false');
     const lg=document.createElement('span');lg.className='qlogo';
-    if(c.logo){const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=c.logo;im.onerror=()=>{lg.textContent=/radio/i.test(c.cat)?'':/|movie|film/i.test(c.cat)?'':''};lg.appendChild(im)}
-    else lg.textContent=/radio/i.test(c.cat)?'':/|movie|film/i.test(c.cat)?'':'';
+    if(c.logo){const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=c.logo;im.onerror=()=>{lg.innerHTML=/radio/i.test(c.cat)?'<svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg>':/movie|film/i.test(c.cat)?'<svg class="ic" aria-hidden="true"><use href="#i-film"></use></svg>':'<svg class="ic" aria-hidden="true"><use href="#i-tv"></use></svg>'};lg.appendChild(im)}
+    else lg.innerHTML=/radio/i.test(c.cat)?'<svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg>':/movie|film/i.test(c.cat)?'<svg class="ic" aria-hidden="true"><use href="#i-film"></use></svg>':'<svg class="ic" aria-hidden="true"><use href="#i-tv"></use></svg>';
     const tx=document.createElement('span');tx.className='qtxt';
     const nm=document.createElement('div');nm.className='qname';nm.appendChild(qHighlight(c.name,q));
-    if(favs.has(c.url))nm.append(' ★');
+    if(favs.has(c.url))nm.insertAdjacentHTML('beforeend',' <svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg>');
     const mt=document.createElement('div');mt.className='qmeta';
-    mt.textContent=c.cat+(c.q?' · '+c.q:'')+(deadUrls.has(c.url)?' · ✕ Offline':'');
-    if(workingUrls.has(c.url)){const ok=document.createElement('span');ok.className='qok';ok.textContent=' · ✓ Working';mt.appendChild(ok)}
+    mt.textContent=c.cat+(c.q?' · '+c.q:'')+(deadUrls.has(c.url)?' · Offline':'');
+    if(workingUrls.has(c.url)){const ok=document.createElement('span');ok.className='qok';ok.innerHTML=' · <svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> Working';mt.appendChild(ok)}
     tx.append(nm,mt);
-    const pl=document.createElement('span');pl.className='qplay';pl.textContent='▶ Play';
+    const pl=document.createElement('span');pl.className='qplay';pl.innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg> Play';
     b.append(lg,tx,pl);
     b.onmousedown=ev=>ev.preventDefault(); /* input focus bana rahe, click pakka lage */
     b.onclick=()=>pickQ(c);
@@ -1148,7 +1166,7 @@ async function toggleFullscreen(){
 $('fsBtn').onclick=toggleFullscreen;
 $('fsBtn2').onclick=toggleFullscreen;
 document.addEventListener('fullscreenchange',()=>{setTimeout(layoutVideo,50);showOverlay&&showOverlay();
-  const f=$('ovFull');if(f)f.textContent=document.fullscreenElement?'':'⛶';});
+  const f=$('ovFull');if(f)f.innerHTML=document.fullscreenElement?'<svg class="ic" aria-hidden="true"><use href="#i-exit"></use></svg>':'<svg class="ic" aria-hidden="true"><use href="#i-full"></use></svg>';});
 window.addEventListener('resize',layoutVideo);
 window.addEventListener('orientationchange',()=>setTimeout(layoutVideo,150));
 if(window.ResizeObserver)new ResizeObserver(()=>layoutVideo()).observe($('stage'));
@@ -1375,14 +1393,14 @@ $('ageEnter').onclick=()=>{
   $('ageModal').classList.remove('show');
   adultMode=true;cat='All';
   $('adultBar').classList.add('show');
-  $('adultBtn').textContent=' Lock 18+';$('adultBtn').classList.add('on');
+  $('adultBtn').innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg> Lock 18+';$('adultBtn').classList.add('on');
   load('categories/xxx');
   window.scrollTo({top:0,behavior:'smooth'});
 };
 function lockAdult(){
   adultMode=false;
   $('adultBar').classList.remove('show');
-  $('adultBtn').textContent=' 18+';$('adultBtn').classList.remove('on');
+  $('adultBtn').innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-lock"></use></svg> 18+';$('adultBtn').classList.remove('on');
   if(current&&/adult|xxx/i.test(current.cat)){video.pause();current=null;$('nowName').textContent='Pick a channel below';$('nowMeta').textContent='Free-to-air live streams · No sign-up'}
   cat='All';settings.cat='All';saveSettings();load($('src').value);
 }
@@ -1396,15 +1414,15 @@ function showOverlay(sticky){
   if(!sticky)ovTimer=setTimeout(()=>{if(!video.paused){$('overlay').classList.remove('show');$('qPop').classList.remove('show');$('aPop').classList.remove('show');$('trPop').classList.remove('show')}},3000);
 }
 function syncOv(){
-  $('ovPlay').textContent=video.paused?'▶':'⏸';
-  $('ovMute').textContent=video.muted||settings.masterVol===0?'':settings.masterVol>100?'':'';
+  $('ovPlay').innerHTML=video.paused?'<svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg>':'<svg class="ic" aria-hidden="true"><use href="#i-pause"></use></svg>';
+  $('ovMute').innerHTML=video.muted||settings.masterVol===0?'<svg class="ic" aria-hidden="true"><use href="#i-mute"></use></svg>':'<svg class="ic" aria-hidden="true"><use href="#i-vol"></use></svg>';
   $('ovVol').value=video.muted?0:Math.round(settings.masterVol);
   $('ovTitle').textContent=current?current.name:'Free Live TV';
   $('ovQuality').textContent=chosenQ==='auto'?'Auto':chosenQ+'p';
   $('ovCC').classList.toggle('on',!!settings.trOn);
   $('ovTranslate').classList.toggle('on',!!settings.trOn);
   const t=video.currentTime||0;
-  $('ovTime').textContent='● LIVE'+(video.videoHeight?' · '+video.videoHeight+'p':'');
+  $('ovTime').textContent='LIVE'+(video.videoHeight?' · '+video.videoHeight+'p':'');
 }
 function buildQPop(){
   const list=$('qPopList');list.innerHTML='';
@@ -1412,7 +1430,7 @@ function buildQPop(){
   opts.forEach(([val,label,sub])=>{
     const b=document.createElement('button');
     if(chosenQ===val)b.className='on';
-    b.innerHTML='<span>'+label+' <small style="opacity:.6">'+sub+'</small></span>'+(chosenQ===val?'<span class="tick">●</span>':'');
+    b.innerHTML='<span>'+label+' <small style="opacity:.6">'+sub+'</small></span>'+(chosenQ===val?'<span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg></span>':'');
     b.onclick=()=>{setQuality(val);buildQPop();syncOv();$('qPop').classList.remove('show');showOverlay()};
     list.appendChild(b);
   });
@@ -1434,7 +1452,7 @@ $('ovMute').onclick=()=>{video.muted=!video.muted;settings.muted=video.muted;sav
 $('ovVol').oninput=e=>{setMasterVolume(+e.target.value);showOverlay(true)};
 $('ovQuality').onclick=e=>{e.stopPropagation();buildQPop();$('aPop').classList.remove('show');$('trPop').classList.remove('show');$('qPop').classList.toggle('show');showOverlay(true)};
 $('ovCC').onclick=e=>{e.stopPropagation();setTranslatorOn(!settings.trOn);
-  setStatus(settings.trOn?'✅ <b>Subtitles (CC) ON</b> — captions will appear below. Tap Translate to change language.':'Subtitles (CC) turned off.');
+  setStatus(settings.trOn?'<svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> <b>Subtitles (CC) ON</b> — captions will appear below. Tap Translate to change language.':'Subtitles (CC) turned off.');
   syncOv();showOverlay(true)};
 $('ovTranslate').onclick=e=>{e.stopPropagation();buildTrPop();$('qPop').classList.remove('show');$('aPop').classList.remove('show');$('trPop').classList.toggle('show');showOverlay(true)};
 function buildAPop(){
@@ -1442,7 +1460,7 @@ function buildAPop(){
   ASPECTS.forEach(([val,label,sub])=>{
     const b=document.createElement('button');
     if(settings.aspect===val)b.className='on';
-    b.innerHTML='<span>'+label+' <small style="opacity:.6">'+sub+'</small></span>'+(settings.aspect===val?'<span class="tick">●</span>':'');
+    b.innerHTML='<span>'+label+' <small style="opacity:.6">'+sub+'</small></span>'+(settings.aspect===val?'<span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg></span>':'');
     b.onclick=()=>{setAspect(val);buildAPop();$('aPop').classList.remove('show');showOverlay()};
     list.appendChild(b);
   });
@@ -1466,7 +1484,7 @@ document.addEventListener('keydown',e=>{
 let giTimer=null;
 function showGestureInd(kind,pct){
   const ind=$('gestureInd');
-  $('giIcon').textContent=kind==='brightness'?'☀':(pct===0?'':pct>100?'':'');
+  $('giIcon').innerHTML=kind==='brightness'?'<svg class="ic lg" aria-hidden="true"><use href="#i-sun"></use></svg>':(pct===0?'<svg class="ic lg" aria-hidden="true"><use href="#i-mute"></use></svg>':'<svg class="ic lg" aria-hidden="true"><use href="#i-vol"></use></svg>');
   $('giLabel').textContent=kind==='brightness'?'Brightness':'Volume';
   $('giPct').textContent=Math.round(pct)+'%';
   const max=kind==='brightness'?160:200;
@@ -1683,7 +1701,7 @@ function startTranslator(){
   trRunning=true;trLastText='';
   const hasSubs=attachSubtitleTracks();
   if(hasSubs){
-    trSetStatus('✅ Channel <b>subtitles</b> found — captions will be translated'+(settings.trVoice?', and translated voice will play (original lowered).':'.'));
+    trSetStatus('<svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> Channel <b>subtitles</b> found — captions will be translated'+(settings.trVoice?', and translated voice will play (original lowered).':'.'));
   }else if(startRecognition()){
     trSetStatus(' No subtitles found, <b>listening through the mic</b> — keep the speaker close; headphones will not work. Allow mic permission if asked.');
   }
@@ -1704,8 +1722,8 @@ function syncTrUi(){
   $('settingsBtn').classList.toggle('on',$('settingsPanel').classList.contains('show'));
   $('ovCC').classList.toggle('on',!!settings.trOn);
   $('ovTranslate').classList.toggle('on',!!settings.trOn);
-  $('trPopCcSt').textContent=settings.trOn?'ON ●':'OFF';
-  $('trPopVoiceSt').textContent=settings.trVoice?'ON ●':'OFF';
+  $('trPopCcSt').textContent=settings.trOn?'ON':'OFF';
+  $('trPopVoiceSt').textContent=settings.trVoice?'ON':'OFF';
   if($('trPopSrc').options.length){$('trPopSrc').value=settings.trSrc;$('trPopDst').value=settings.trDst;}
 }
 function setTranslatorOn(on){
