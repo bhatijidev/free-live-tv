@@ -47,6 +47,16 @@ import android.media.audiofx.Equalizer;
 import android.media.audiofx.LoudnessEnhancer;
 import android.os.Handler;
 import android.os.Looper;
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.SystemClock;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import java.net.URLEncoder;
+import java.util.Locale;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
@@ -135,7 +145,15 @@ public class MainActivity extends Activity {
     MediaPlayer mp;
     Surface surface;
     String pendingUrl;
-    TextView qBadge, bufText, gestureInd, gestureHint;
+    TextView qBadge, bufText, gestureInd, gestureHint, captionTv, seekInd;
+    int seekSec = 10; long lastTapTime = 0; boolean lastTapLeft = false;
+    boolean trOn = false, trVoice = false;
+    String trSrc = "en", trDst = "hi";
+    SpeechRecognizer recognizer; TextToSpeech tts; boolean ttsReady = false, trDucked = false;
+    String trLastText = "";
+    final String[][] TR_LANGS = {{"Hindi","hi"},{"English","en"},{"Urdu","ur"},{"Punjabi","pa"},
+        {"Bengali","bn"},{"Tamil","ta"},{"Telugu","te"},{"Marathi","mr"},{"Gujarati","gu"},
+        {"Arabic","ar"},{"Spanish","es"},{"French","fr"},{"German","de"},{"Russian","ru"}};
     AudioManager audioMgr;
     int volumePercent = 100; // 0-200, above 100 = loudness boost
     float gestureStartY, gestureStartBright;
@@ -177,6 +195,9 @@ public class MainActivity extends Activity {
         favs.addAll(prefs.getStringSet("favs", new HashSet<>()));
         workingUrls.addAll(prefs.getStringSet("working", new HashSet<>()));
         deadUrls.addAll(prefs.getStringSet("dead", new HashSet<>()));
+        seekSec = prefs.getInt("seekSec", 10);
+        trSrc = prefs.getString("trSrc", "en"); trDst = prefs.getString("trDst", "hi");
+        trVoice = prefs.getBoolean("trVoice", false);
         buildUi();
         load(SOURCES[0][1]);
     }
@@ -237,7 +258,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         playerBox.addView(gestureInd, gp);
         gestureInd.setVisibility(View.GONE);
-        gestureHint = tv("☀️ Left side swipe = Brightness  ·  🔊 Right side swipe = Volume up to 200%", 11, Color.WHITE, true);
+        gestureHint = tv("☀️ Left swipe = Brightness · 🔊 Right swipe = Volume 200% · ⏪ Double-tap = Seek", 11, Color.WHITE, true);
         gestureHint.setGravity(Gravity.CENTER);
         gestureHint.setBackground(bg(Color.argb(160,0,0,0), 999, 0));
         gestureHint.setPadding(dp(14), dp(6), dp(14), dp(6));
@@ -247,6 +268,24 @@ public class MainActivity extends Activity {
         hp.bottomMargin = dp(58); hp.leftMargin = dp(10); hp.rightMargin = dp(10);
         playerBox.addView(gestureHint, hp);
         handler.postDelayed(() -> { if (gestureHint != null) gestureHint.setVisibility(View.GONE); }, 6000);
+        captionTv = tv("", 16, Color.WHITE, true);
+        captionTv.setGravity(Gravity.CENTER);
+        captionTv.setBackground(bg(Color.argb(210,0,0,0), 12, 0));
+        captionTv.setPadding(dp(16), dp(9), dp(16), dp(9));
+        FrameLayout.LayoutParams cap = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+        cap.bottomMargin = dp(72); cap.leftMargin = dp(16); cap.rightMargin = dp(16);
+        playerBox.addView(captionTv, cap);
+        captionTv.setVisibility(View.GONE);
+        seekInd = tv("", 22, Color.WHITE, true);
+        seekInd.setGravity(Gravity.CENTER);
+        seekInd.setBackground(bg(Color.argb(190,10,12,20), 999, Color.argb(90,255,255,255)));
+        seekInd.setPadding(dp(26), dp(30), dp(26), dp(30));
+        FrameLayout.LayoutParams skp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        playerBox.addView(seekInd, skp);
+        seekInd.setVisibility(View.GONE);
         audioMgr = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         if (audioMgr != null) {
             int maxV = audioMgr.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
@@ -340,10 +379,18 @@ public class MainActivity extends Activity {
                 }
                 case MotionEvent.ACTION_UP:
                     if (!gestureMoved) {
-                        boolean show = overlayBar.getVisibility() != View.VISIBLE;
-                        overlayBar.setVisibility(show ? View.VISIBLE : View.GONE);
-                        if (show) scheduleOverlayHide();
-                    }
+                        long now = SystemClock.uptimeMillis();
+                        boolean left = e.getX() < v.getWidth() / 2f;
+                        if (now - lastTapTime < 320 && lastTapLeft == left) {
+                            doSeek(left ? -1 : 1);
+                            lastTapTime = 0;
+                        } else {
+                            lastTapTime = now; lastTapLeft = left;
+                            boolean show = overlayBar.getVisibility() != View.VISIBLE;
+                            overlayBar.setVisibility(show ? View.VISIBLE : View.GONE);
+                            if (show) scheduleOverlayHide();
+                        }
+                    } else lastTapTime = 0;
                     gestureMoved = false;
                     return true;
                 case MotionEvent.ACTION_CANCEL:
@@ -439,6 +486,12 @@ public class MainActivity extends Activity {
             Toast.makeText(this, brightIdx == 0 ? "Brightness: Auto" : "Brightness: " + (int) (brights[brightIdx] * 100) + "%", Toast.LENGTH_SHORT).show();
         });
         ctl.addView(brightBtn);
+        Button seekBtn = smallBtn("⏪ Seek " + seekSec + "s");
+        seekBtn.setOnClickListener(v -> showSeekSettings(seekBtn));
+        ctl.addView(seekBtn);
+        Button trBtn = smallBtn("🌐 Translate");
+        trBtn.setOnClickListener(v -> showTranslateSettings(trBtn));
+        ctl.addView(trBtn);
         HorizontalScrollView ctlScroll = new HorizontalScrollView(this);
         ctlScroll.setHorizontalScrollBarEnabled(false);
         ctlScroll.addView(ctl);
@@ -557,6 +610,226 @@ public class MainActivity extends Activity {
         autoSkipCount = 0;
         play(view.get(i));
         list.smoothScrollToPosition(i);
+    }
+
+
+    /* ---------- Double-tap seek + settings ---------- */
+    void doSeek(int dir) {
+        if (seekInd != null) {
+            seekInd.setText(dir < 0 ? "⏪\n-" + seekSec + "s" : "⏩\n+" + seekSec + "s");
+            seekInd.setVisibility(View.VISIBLE);
+            handler.postDelayed(() -> { if (seekInd != null) seekInd.setVisibility(View.GONE); }, 650);
+        }
+        if (mp == null || current == null) {
+            Toast.makeText(this, "Pehle ek channel chalao", Toast.LENGTH_SHORT).show(); return;
+        }
+        try {
+            int pos = mp.getCurrentPosition();
+            int dur = mp.getDuration();
+            int target = pos + dir * seekSec * 1000;
+            if (target < 0) target = 0;
+            if (dur > 0 && target > dur - 500) target = Math.max(0, dur - 500);
+            if (Math.abs(target - pos) < 400) {
+                Toast.makeText(this, dir < 0 ? "Is live channel par isse peeche nahi ja sakte"
+                        : "Aap live edge par ho — aage nahi ja sakte", Toast.LENGTH_LONG).show();
+                return;
+            }
+            mp.seekTo(target);
+            mp.start();
+        } catch (Exception ex) {
+            Toast.makeText(this, "Is live channel par seek support nahi hai", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    void showSeekSettings(Button btn) {
+        String[] opts = {"5 seconds", "10 seconds", "20 seconds", "30 seconds", "Custom…"};
+        new AlertDialog.Builder(this).setTitle("⏪⏩ Double-tap seek")
+            .setMessage("Left double-tap = peeche, right double-tap = aage.\nLive channel par utna hi hoga jitna buffer/DVR milega.")
+            .setItems(opts, (d, w) -> {
+                if (w < 4) {
+                    seekSec = new int[]{5, 10, 20, 30}[w];
+                    prefs.edit().putInt("seekSec", seekSec).apply();
+                    btn.setText("⏪ Seek " + seekSec + "s");
+                    Toast.makeText(this, "Seek: " + seekSec + " seconds", Toast.LENGTH_SHORT).show();
+                } else {
+                    EditText et = new EditText(this);
+                    et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+                    et.setText(String.valueOf(seekSec));
+                    et.setHint("1 - 120");
+                    new AlertDialog.Builder(this).setTitle("Custom seconds").setView(et)
+                        .setPositiveButton("Save", (d2, w2) -> {
+                            try {
+                                seekSec = Math.max(1, Math.min(120, Integer.parseInt(et.getText().toString().trim())));
+                            } catch (Exception ignored) {}
+                            prefs.edit().putInt("seekSec", seekSec).apply();
+                            btn.setText("⏪ Seek " + seekSec + "s");
+                        }).setNegativeButton("Cancel", null).show();
+                }
+            }).show();
+    }
+
+    /* ---------- Live translator: caption (mic recognition) + TTS voice ---------- */
+    String langName(String code) {
+        for (String[] l : TR_LANGS) if (l[1].equals(code)) return l[0];
+        return code;
+    }
+
+    void showTranslateSettings(Button btn) {
+        String[] opts = {
+            (trOn ? "🟢 Captions ON — band karo" : "⚪ Captions ON karo"),
+            (trVoice ? "🔊 Translated voice: ON" : "🔇 Translated voice: OFF"),
+            "Channel language: " + langName(trSrc),
+            "Translate to: " + langName(trDst)
+        };
+        new AlertDialog.Builder(this).setTitle("🌐 Live Translator")
+            .setMessage("Caption mic se sun kar banega — speaker paas rakho, headphones par kaam nahi karega. "
+                    + "Har channel/language par support nahi hota; jahan nahi hoga wahan saaf message aayega.")
+            .setItems(opts, (d, w) -> {
+                if (w == 0) {
+                    if (trOn) stopTranslator(btn); else startTranslator(btn);
+                } else if (w == 1) {
+                    trVoice = !trVoice;
+                    prefs.edit().putBoolean("trVoice", trVoice).apply();
+                    if (!trVoice) { if (tts != null) tts.stop(); unduck(); }
+                    Toast.makeText(this, "Translated voice " + (trVoice ? "ON — original awaaz dheemi hogi" : "OFF"), Toast.LENGTH_LONG).show();
+                } else {
+                    boolean src = w == 2;
+                    String[] names = new String[TR_LANGS.length];
+                    for (int i = 0; i < TR_LANGS.length; i++) names[i] = TR_LANGS[i][0];
+                    new AlertDialog.Builder(this).setTitle(src ? "Channel language" : "Translate to")
+                        .setItems(names, (d2, w2) -> {
+                            if (src) { trSrc = TR_LANGS[w2][1]; prefs.edit().putString("trSrc", trSrc).apply(); }
+                            else { trDst = TR_LANGS[w2][1]; prefs.edit().putString("trDst", trDst).apply(); }
+                            trLastText = "";
+                            if (trOn) { stopTranslator(btn); startTranslator(btn); }
+                        }).show();
+                }
+            }).show();
+    }
+
+    void startTranslator(Button btn) {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            Toast.makeText(this, "Is phone par speech recognition support nahi hai", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 77);
+            Toast.makeText(this, "Mic permission do, phir Translate dobara ON karo", Toast.LENGTH_LONG).show();
+            return;
+        }
+        trOn = true; trLastText = "";
+        btn.setText("🌐 Translate ●");
+        btn.setTextColor(GOLD);
+        if (tts == null) {
+            tts = new TextToSpeech(this, st -> { ttsReady = st == TextToSpeech.SUCCESS; });
+        }
+        if (captionTv != null) {
+            captionTv.setText("🎙 Sun raha hoon… speaker paas rakho");
+            captionTv.setVisibility(View.VISIBLE);
+        }
+        startRecognition();
+    }
+
+    void stopTranslator(Button btn) {
+        trOn = false;
+        if (recognizer != null) { try { recognizer.destroy(); } catch (Exception ignored) {} recognizer = null; }
+        if (tts != null) tts.stop();
+        unduck();
+        if (captionTv != null) captionTv.setVisibility(View.GONE);
+        if (btn != null) { btn.setText("🌐 Translate"); btn.setTextColor(TEXT); }
+    }
+
+    void startRecognition() {
+        if (!trOn) return;
+        try {
+            if (recognizer != null) recognizer.destroy();
+            recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            recognizer.setRecognitionListener(new RecognitionListener() {
+                public void onResults(Bundle res) {
+                    java.util.ArrayList<String> list = res.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (list != null && !list.isEmpty()) handleCaption(list.get(0));
+                    restartSoon();
+                }
+                public void onError(int err) {
+                    if (err == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                        Toast.makeText(MainActivity.this, "Mic permission nahi mili", Toast.LENGTH_LONG).show();
+                        trOn = false;
+                        if (captionTv != null) captionTv.setVisibility(View.GONE);
+                        return;
+                    }
+                    restartSoon();
+                }
+                public void onReadyForSpeech(Bundle p) {}
+                public void onBeginningOfSpeech() {}
+                public void onRmsChanged(float v) {}
+                public void onBufferReceived(byte[] b) {}
+                public void onEndOfSpeech() {}
+                public void onPartialResults(Bundle p) {}
+                public void onEvent(int t, Bundle p) {}
+            });
+            Intent it = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            it.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            it.putExtra(RecognizerIntent.EXTRA_LANGUAGE, trSrc);
+            it.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            recognizer.startListening(it);
+        } catch (Exception ex) {
+            Toast.makeText(this, "Translator shuru nahi hua: " + ex.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    void restartSoon() {
+        if (!trOn) return;
+        handler.postDelayed(this::startRecognition, 700);
+    }
+
+    void handleCaption(String raw) {
+        String text = raw == null ? "" : raw.replaceAll("\\s+", " ").trim();
+        if (text.isEmpty() || text.equals(trLastText) || !trOn) return;
+        trLastText = text;
+        if (trSrc.equals(trDst)) { showCaption(text, null); speakTranslated(text); return; }
+        pool.execute(() -> {
+            String out = text;
+            try {
+                String url = "https://api.mymemory.translated.net/get?q="
+                        + URLEncoder.encode(text.substring(0, Math.min(450, text.length())), "UTF-8")
+                        + "&langpair=" + trSrc + "|" + trDst;
+                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                c.setConnectTimeout(6000); c.setReadTimeout(6000);
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) {
+                    String line; while ((line = br.readLine()) != null) sb.append(line);
+                }
+                org.json.JSONObject j = new org.json.JSONObject(sb.toString());
+                String t = j.getJSONObject("responseData").optString("translatedText", "");
+                if (!t.isEmpty()) out = t;
+            } catch (Exception ignored) {}
+            String fin = out;
+            handler.post(() -> { if (trOn) { showCaption(fin, text); speakTranslated(fin); } });
+        });
+    }
+
+    void showCaption(String translated, String original) {
+        if (captionTv == null) return;
+        captionTv.setText(original != null && !original.equals(translated)
+                ? translated + "\n" + original : translated);
+        captionTv.setVisibility(View.VISIBLE);
+    }
+
+    void speakTranslated(String text) {
+        if (!trVoice || tts == null || !ttsReady) return;
+        try {
+            if (tts.isSpeaking()) return; // live rakho, peeche mat pado
+            tts.setLanguage(new Locale(trDst));
+            tts.setSpeechRate(1.0f);
+            if (mp != null) { mp.setVolume(0.25f, 0.25f); trDucked = true; }
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "fltv_tr");
+            handler.postDelayed(this::unduck, Math.max(2500, text.length() * 90L));
+        } catch (Exception ignored) {}
+    }
+
+    void unduck() {
+        if (trDucked && mp != null) { try { mp.setVolume(1f, 1f); } catch (Exception ignored) {} }
+        trDucked = false;
     }
 
     /** Audio enhancer: equalizer + bass boost + loudness, per preset. */
@@ -1125,5 +1398,12 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception ignored) {}
         });
+    }
+
+    @Override protected void onDestroy() {
+        trOn = false;
+        if (recognizer != null) { try { recognizer.destroy(); } catch (Exception ignored) {} }
+        if (tts != null) { try { tts.stop(); tts.shutdown(); } catch (Exception ignored) {} }
+        super.onDestroy();
     }
 }

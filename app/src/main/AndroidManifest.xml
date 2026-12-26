@@ -3,6 +3,7 @@
     package="in.freelivetv.app">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <application
         android:label="Free Live TV"
         android:icon="@mipmap/ic_launcher"

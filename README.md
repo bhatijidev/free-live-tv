@@ -40,3 +40,5 @@ Made with ❤️ from India
 - **More:** prev/next channel, speed, fit/fill/stretch, screenshot, sleep timer, share link,
   live stats (resolution/bandwidth/buffer), keyboard shortcuts (←/→/F/M), HD-only filter, sort A–Z/HD
 - **Mobile gestures:** swipe up/down on the **left side** of the video for brightness, on the **right side** for volume up to **200%** (indicator shows in the middle)
+- **Double-tap seek:** left side double-tap = back, right side = forward; seconds set in Deep Edit / app Seek button (5/10/20/30/custom). Live channels only seek as far as their buffer/DVR allows
+- **Live translator (caption + voice):** 🌐 Live Translate — captions from channel subtitles when available, otherwise speech recognition via the device microphone (keep speaker near mic; headphones won't work), translated on screen, with optional TTS voice that ducks the original audio. Support varies by browser/device/channel; YouTube-grade dubbing needs a server
