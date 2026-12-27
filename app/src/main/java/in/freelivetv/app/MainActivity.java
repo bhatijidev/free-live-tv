@@ -179,7 +179,8 @@ public class MainActivity extends Activity {
     final List<String> attemptUrls = new ArrayList<>();
     int attemptIdx = 0, autoSkipCount = 0;
     final Map<String, Bitmap> logoCache = new HashMap<>();
-    final ExecutorService pool = Executors.newFixedThreadPool(4);
+    final java.util.Set<String> logoLoading = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    final ExecutorService pool = Executors.newFixedThreadPool(2);
     String cat = "All";
     boolean favOnly = false, fullscreen = false, hdOnly = false, sortAz = false, adultMode = false, onlyAdult = false;
     LinearLayout overlayBar; TextView ovTitle; Button ovPlayBtn, adultBtn;
@@ -2670,17 +2671,43 @@ public class MainActivity extends Activity {
         Bitmap cached = logoCache.get(url);
         if (cached != null) { img.setImageBitmap(cached); return; }
         img.setTag(url);
+        if (!logoLoading.add(url)) return;
         pool.execute(() -> {
             try {
                 HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setConnectTimeout(8000); conn.setReadTimeout(8000);
-                Bitmap bmp = BitmapFactory.decodeStream(conn.getInputStream());
+                byte[] data; try (java.io.InputStream in = conn.getInputStream()) { data = in.readAllBytes(); }
+                BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(data, 0, data.length, o);
+                o.inSampleSize = 1;
+                while (o.outWidth / (o.inSampleSize * 2) >= 160) o.inSampleSize *= 2;
+                o.inJustDecodeBounds = false;
+                Bitmap bmp = BitmapFactory.decodeByteArray(data, 0, data.length, o);
                 if (bmp != null) {
-                    logoCache.put(url, bmp);
+                    synchronized (logoCache) {
+                        if (logoCache.size() > 80) logoCache.clear();
+                        logoCache.put(url, bmp);
+                    }
                     runOnUiThread(() -> { if (url.equals(img.getTag())) img.setImageBitmap(bmp); });
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            } finally { logoLoading.remove(url); }
         });
+    }
+
+    boolean pausedInBackground;
+    @Override protected void onStop() {
+        super.onStop();
+        if (!inPip && mp != null) {
+            try { if (mp.isPlaying()) { mp.pause(); pausedInBackground = true; } } catch (Exception ignored) {}
+        }
+    }
+    @Override protected void onStart() {
+        super.onStart();
+        if (pausedInBackground && mp != null) {
+            pausedInBackground = false;
+            try { mp.start(); } catch (Exception ignored) {}
+        }
     }
 
     @Override protected void onDestroy() {
