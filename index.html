@@ -981,7 +981,7 @@ function buildChips(){
     cats.map(c=>'<button class="chip'+(c===cat&&!onlyAdult?' on':'')+'" data-cat="'+c.replace(/"/g,'&quot;')+'">'+c+' <small>'+(c==='All'?all.length:counts[c])+'</small></button>').join('');
   const oa=$('onlyAdultChip');
   if(oa)oa.onclick=()=>{onlyAdult=!onlyAdult;if(onlyAdult)ensureAdultSearch();buildChips();apply();showQDropIfOpen()};
-  chipsEl.querySelectorAll('.chip[data-cat]').forEach(b=>b.onclick=()=>{onlyAdult=false;cat=b.dataset.cat;settings.cat=cat;saveSettings();buildChips();apply()});
+  chipsEl.querySelectorAll('.chip[data-cat]').forEach(b=>b.onclick=()=>{onlyAdult=false;cat=b.dataset.cat;settings.cat=cat;saveSettings();$('q').value='';hideQDrop();buildChips();apply()});
 }
 
 function apply(){

@@ -889,6 +889,10 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (qScroll != null) frame.addView(qScroll, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        frame.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
+            if (qScroll != null && qScroll.getVisibility() == View.VISIBLE
+                    && (b - t) != (ob - ot)) qScroll.post(this::positionQDrop);
+        });
         frame.addView(makeSplash(), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(frame);
@@ -2380,10 +2384,29 @@ public class MainActivity extends Activity {
         if (qScroll == null || search == null || rootFrame == null) return;
         int[] loc = new int[2]; search.getLocationOnScreen(loc);
         int[] floc = new int[2]; rootFrame.getLocationOnScreen(floc);
-        int top = loc[1] - floc[1] + search.getHeight() + dp(4);
-        int maxH = Math.max(dp(160), rootFrame.getHeight() - top - dp(8));
+        int searchTop = loc[1] - floc[1];
+        int belowTop = searchTop + search.getHeight() + dp(4);
+        // Keyboard khula ho to dikhai dene wali jagah chhoti ho jati hai —
+        // dropdown keyboard ke peeche na chhupe, isliye visible frame se hisaab.
+        android.graphics.Rect vis = new android.graphics.Rect();
+        rootFrame.getWindowVisibleDisplayFrame(vis);
+        int visibleBottom = vis.bottom - floc[1];
+        if (visibleBottom <= 0 || visibleBottom > rootFrame.getHeight())
+            visibleBottom = rootFrame.getHeight();
+        int spaceBelow = visibleBottom - belowTop - dp(8);
+        int spaceAbove = searchTop - dp(8);
+        int want = dp(420);
+        int h, top;
+        if (spaceBelow >= dp(200) || spaceBelow >= spaceAbove) {
+            h = Math.max(dp(120), Math.min(want, spaceBelow));
+            top = belowTop;
+        } else {
+            // Neeche jagah nahi (keyboard) — search ke upar kholo, keyboard ke upar dikhega
+            h = Math.max(dp(120), Math.min(want, spaceAbove));
+            top = Math.max(dp(4), searchTop - h - dp(4));
+        }
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                rootFrame.getWidth() - dp(24), Math.min(dp(420), maxH));
+                rootFrame.getWidth() - dp(24), h);
         lp.leftMargin = dp(12); lp.topMargin = top;
         qScroll.setLayoutParams(lp);
         qScroll.bringToFront();
@@ -2507,7 +2530,10 @@ public class MainActivity extends Activity {
         qDrop.setVisibility(View.VISIBLE);
         if (qScroll != null) { qScroll.setVisibility(View.VISIBLE); qScroll.scrollTo(0, 0); }
         positionQDrop();
-        if (qScroll != null) qScroll.post(this::positionQDrop);
+        if (qScroll != null) {
+            qScroll.post(this::positionQDrop);
+            qScroll.postDelayed(this::positionQDrop, 250);
+        }
     }
 
     void pickQ(Channel c) {
@@ -2547,6 +2573,9 @@ public class MainActivity extends Activity {
             oa.setOnClickListener(v -> {
                 onlyAdult = !onlyAdult;
                 if (onlyAdult) ensureAdultSearch();
+                else if (search != null && search.getText().length() > 0) {
+                    qPicking = true; search.setText(""); qPicking = false; hideQDrop();
+                }
                 buildChips(); apply(); buildSuggestions();
                 if (qScroll != null && qScroll.getVisibility() == View.VISIBLE) showQDrop();
             });
@@ -2564,7 +2593,15 @@ public class MainActivity extends Activity {
             lp.rightMargin = dp(8);
             b.setLayoutParams(lp);
             b.setPadding(dp(16), 0, dp(16), 0);
-            b.setOnClickListener(v -> { onlyAdult = false; cat = c; prefs.edit().putString("cat", c).apply(); buildChips(); apply(); });
+            b.setOnClickListener(v -> {
+                onlyAdult = false; cat = c;
+                prefs.edit().putString("cat", c).apply();
+                if (search != null && search.getText().length() > 0) {
+                    qPicking = true; search.setText(""); qPicking = false;
+                }
+                hideQDrop();
+                buildChips(); apply(); buildSuggestions();
+            });
             chipsRow.addView(b);
         }
     }
