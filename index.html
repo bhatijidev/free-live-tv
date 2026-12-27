@@ -346,9 +346,13 @@ header{position:relative;z-index:200;overflow:visible}
 #filterToggle .fsum{font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #filterToggle .chev{transition:transform .2s}
 body.filters-open #filterToggle .chev{transform:rotate(180deg)}
-body:not(.filters-open) .qwrap,body:not(.filters-open) #src,body:not(.filters-open) #langSel,body:not(.filters-open) #favToggle,body:not(.filters-open) .chips{display:none!important}
-@media(max-width:640px){#filterToggle{order:4;grid-column:1/-1;height:40px;justify-content:center}
- .qwrap{order:5}#src{order:6}#langSel{order:7}#favToggle{order:8}.search a.btn:not(.dl){order:9}.search a.btn.dl{order:10}}
+body:not(.filters-open) #src,body:not(.filters-open) #langSel,body:not(.filters-open) #favToggle,body:not(.filters-open) .chips{display:none!important}
+/* Search always visible on top, never inside the Filters accordion */
+.qwrap{display:flex!important;flex:1 1 220px;min-width:180px}
+@media(max-width:640px){.search a.btn:not(.dl){order:2}#settingsBtn{order:3}.search a.btn.dl{order:4}
+ .qwrap{order:5;grid-column:1/-1;min-width:0}
+ #filterToggle{order:6;grid-column:1/-1;height:40px;justify-content:center}
+ #src{order:7;grid-column:span 6}#langSel{order:8;grid-column:span 6}#favToggle{order:9;grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -396,7 +400,7 @@ body:not(.filters-open) .qwrap,body:not(.filters-open) #src,body:not(.filters-op
     <div class="logo"><div class="mark"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg></div>Free&nbsp;<span>Live TV</span></div>
     <div class="live-dot"><i></i>LIVE</div>
     <div class="search">
-      <button class="btn" id="filterToggle" aria-expanded="false" title="Show or hide search and filters"><svg class="ic" aria-hidden="true"><use href="#i-filter"></use></svg> Filters <span class="fsum" id="filterSum"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"></use></svg></button>
+      <button class="btn" id="filterToggle" aria-expanded="false" title="Show or hide filters"><svg class="ic" aria-hidden="true"><use href="#i-filter"></use></svg> Filters <span class="fsum" id="filterSum"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"></use></svg></button>
       <div class="qwrap"><input id="q" type="search" placeholder="Search all countries…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qDrop" aria-autocomplete="list"><div id="qDrop" class="qdrop" role="listbox" aria-label="Channel suggestions"></div></div>
       <select id="src" title="Channel list — choose a source">
         <optgroup label="TV — by country">
@@ -1033,7 +1037,6 @@ function updateFilterBar(){
     const now=document.body.classList.toggle('filters-open');
     try{localStorage.setItem('fltv_filters_open',now?'1':'0')}catch(e){}
     updateFilterBar();
-    if(now&&innerWidth<=640)$('q').focus({preventScroll:true});
   };
   updateFilterBar();
 })();
