@@ -235,7 +235,7 @@ public class MainActivity extends Activity {
     TextView nowName, nowMeta, status, countTv;
     Button favBtn, favToggleBtn;
     EditText search;
-    LinearLayout chipsRow, body, qDrop; FrameLayout rootFrame; ScrollView qScroll;
+    LinearLayout chipsRow, body, qDrop, filterBox; Button filterBar; boolean filtersOpen = false; FrameLayout rootFrame; ScrollView qScroll;
     boolean qPicking = false;
     final List<Channel> qPicks = new ArrayList<>();
     ListView list;
@@ -736,6 +736,27 @@ public class MainActivity extends Activity {
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
 
+        // Filter accordion: one small bar, tap to open/close (closed = more channels)
+        filtersOpen = prefs.getBoolean("filtersOpen", false);
+        filterBar = smallBtn("Filters"); setIcon(filterBar, "filter", TEXT);
+        filterBar.setSingleLine(true); filterBar.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        filterBar.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams fbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(42));
+        fbLp.setMargins(dp(12), dp(8), dp(12), dp(4));
+        filterBar.setLayoutParams(fbLp);
+        filterBar.setOnClickListener(v -> {
+            filtersOpen = !filtersOpen;
+            prefs.edit().putBoolean("filtersOpen", filtersOpen).apply();
+            if (filterBox != null) filterBox.setVisibility(filtersOpen ? View.VISIBLE : View.GONE);
+            if (!filtersOpen && qScroll != null) qScroll.setVisibility(View.GONE);
+            updateFilterBar();
+        });
+        body.addView(filterBar);
+        filterBox = new LinearLayout(this);
+        filterBox.setOrientation(LinearLayout.VERTICAL);
+        filterBox.setVisibility(filtersOpen ? View.VISIBLE : View.GONE);
+        body.addView(filterBox);
         // Search + source + favorites
         LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.HORIZONTAL);
@@ -792,7 +813,7 @@ public class MainActivity extends Activity {
             apply(); buildSuggestions();
         });
         controls.addView(favToggleBtn);
-        body.addView(controls);
+        filterBox.addView(controls);
         LinearLayout srcRow = new LinearLayout(this);
         srcRow.setOrientation(LinearLayout.HORIZONTAL);
         srcRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -806,7 +827,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams langLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
         langLp.leftMargin = dp(8);
         srcRow.addView(langBtn, langLp);
-        body.addView(srcRow);
+        filterBox.addView(srcRow);
         //  Search dropdown: type karo, suggestion dabao, seedha chalega
         qDrop = new LinearLayout(this);
         qDrop.setOrientation(LinearLayout.VERTICAL);
@@ -828,7 +849,7 @@ public class MainActivity extends Activity {
         chipsRow.setOrientation(LinearLayout.HORIZONTAL);
         chipsRow.setPadding(dp(12), dp(6), dp(12), dp(6));
         hsv.addView(chipsRow);
-        body.addView(hsv);
+        filterBox.addView(hsv);
         // Best suggestions
         suggTitle = tv("For you — Best Suggestions", 15, TEXT, true); setIcon(suggTitle, "star", GOLD);
         suggTitle.setPadding(dp(14), dp(8), dp(14), dp(2));
@@ -2510,6 +2531,20 @@ public class MainActivity extends Activity {
                 + (q.isEmpty() && !cat.equals("All") ? " · " + cat : "")
                 + (!langCode.equals("all") ? " ·  " + langLabel : ""));
         adapter.notifyDataSetChanged();
+        updateFilterBar();
+    }
+
+    void updateFilterBar() {
+        if (filterBar == null) return;
+        StringBuilder sb = new StringBuilder("Filters");
+        if (sourceIdx >= 0 && sourceIdx < SOURCES.length) sb.append("  ·  ").append(SOURCES[sourceIdx][0].trim());
+        if (!langCode.equals("all")) sb.append("  ·  ").append(langLabel);
+        if (!cat.equals("All")) sb.append("  ·  ").append(cat);
+        if (favOnly) sb.append("  ·  Favorites");
+        String q = search == null ? "" : search.getText().toString().trim();
+        if (!q.isEmpty()) sb.append("  ·  \u201C").append(q).append("\u201D");
+        sb.append(filtersOpen ? "   \u25B2" : "   \u25BC");
+        filterBar.setText(sb.toString());
     }
 
     static class Holder {

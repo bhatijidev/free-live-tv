@@ -341,6 +341,14 @@ header{position:relative;z-index:200;overflow:visible}
 /* Tap for sound pill */
 .unmute{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);z-index:40;display:none;align-items:center;gap:8px;background:var(--red);color:#fff;border:0;border-radius:999px;padding:12px 20px;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 12px 34px rgba(0,0,0,.55)}
 .unmute.show{display:inline-flex}
+/* Filter accordion: one small bar, tap to open/close */
+#filterToggle{display:inline-flex;align-items:center;gap:7px;min-width:0}
+#filterToggle .fsum{font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#filterToggle .chev{transition:transform .2s}
+body.filters-open #filterToggle .chev{transform:rotate(180deg)}
+body:not(.filters-open) .qwrap,body:not(.filters-open) #src,body:not(.filters-open) #langSel,body:not(.filters-open) #favToggle,body:not(.filters-open) .chips{display:none!important}
+@media(max-width:640px){#filterToggle{order:4;grid-column:1/-1;height:40px;justify-content:center}
+ .qwrap{order:5}#src{order:6}#langSel{order:7}#favToggle{order:8}.search a.btn:not(.dl){order:9}.search a.btn.dl{order:10}}
 </style>
 </head>
 <body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -375,6 +383,8 @@ header{position:relative;z-index:200;overflow:visible}
 <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></symbol>
 <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M6 21h12M12 6H5m7 0h7M5 6l-2.5 6a3.5 3.5 0 0 0 5 0zM19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/></symbol>
 <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18v3h3l5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h13M21 18h-1"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="19" cy="18" r="2"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.3-9.3-9A5.2 5.2 0 0 1 12 6.5 5.2 5.2 0 0 1 21.3 11C19 15.7 12 20 12 20z"/></symbol>
 </defs></svg>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -385,6 +395,7 @@ header{position:relative;z-index:200;overflow:visible}
     <div class="logo"><div class="mark"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg></div>Free&nbsp;<span>Live TV</span></div>
     <div class="live-dot"><i></i>LIVE</div>
     <div class="search">
+      <button class="btn" id="filterToggle" aria-expanded="false" title="Show or hide search and filters"><svg class="ic" aria-hidden="true"><use href="#i-filter"></use></svg> Filters <span class="fsum" id="filterSum"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"></use></svg></button>
       <div class="qwrap"><input id="q" type="search" placeholder="Search all countries…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qDrop" aria-autocomplete="list"><div id="qDrop" class="qdrop" role="listbox" aria-label="Channel suggestions"></div></div>
       <select id="src" title="Channel list — choose a source">
         <optgroup label="TV — by country">
@@ -465,7 +476,7 @@ header{position:relative;z-index:200;overflow:visible}
       <button class="btn" id="favToggle"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> Favorites</button>
       <a class="btn" href="https://bhatijidev.github.io/free-live-radio/?v=20261226h" style="background:#be123c;border-color:#be123c;color:#fff" title="Listen to Live Radio"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg> Live Radio</a>
       <button class="btn" id="settingsBtn" title="All settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings</button>
-      <a class="btn dl" href="FreeLiveTV.apk?v=20261226h" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
+      <a class="btn dl" href="FreeLiveTV.apk?v=20261227a" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
     </div>
   </div>
 </header>
@@ -693,7 +704,7 @@ header{position:relative;z-index:200;overflow:visible}
   so it is removed at the source for everyone, and also tell us via a
   <a href="https://github.com/bhatijidev/free-live-tv/issues" target="_blank" rel="noopener">GitHub issue</a> — we will remove it from our list.
   The 18+ section stays hidden by default and opens only after one age confirmation, saved on this device.<br>
-   <a href="FreeLiveTV.apk?v=20261226h" download><b>Download the Android App</b></a> (only 69 KB — more channels play in the app than on the website).<br>
+   <a href="FreeLiveTV.apk?v=20261227a" download><b>Download the Android App</b></a> (only 69 KB — more channels play in the app than on the website).<br>
   Made in India · <span id="yr"></span>
 </footer>
 
@@ -978,7 +989,7 @@ function apply(){
   countEl.textContent=view.length+' channels'+(q?' in all countries':'')+(!q&&favOnly?' in favorites':'')+(!q&&cat!=='All'?' · '+cat:'')+(langCode!=='all'?' ·  '+((langAvail.find(l=>l.code===langCode)||{}).label||langCode):'');
   if(!view.length)showEmpty(!q&&favOnly?'No favorites yet. Tap the star icon on any channel to save it here.':'No channel found. Try another search.');
   else $('empty').style.display='none';
-  renderMore();
+  renderMore();updateFilterBar();
 }
 function showEmpty(t){const e=$('empty');e.textContent=t;e.style.display='block';$('moreBtn').style.display='none'}
 
@@ -998,6 +1009,26 @@ function renderMore(){
   $('moreBtn').style.display=shown<view.length?'block':'none';
 }
 $('moreBtn').onclick=renderMore;
+/* Filter accordion: collapsed by default on phones so more channels show */
+function updateFilterBar(){
+  const src=$('src'),srcName=src.options[src.selectedIndex]?src.options[src.selectedIndex].text.trim():'';
+  const lang=langCode!=='all'?((langAvail.find(l=>l.code===langCode)||{}).label||langCode):'';
+  const q=$('q').value.trim();
+  const parts=[srcName,lang,cat!=='All'?cat:'',favOnly?'Favorites':'',q?'“'+q+'”':''].filter(Boolean);
+  $('filterSum').textContent='· '+parts.join(' · ');
+  $('filterToggle').setAttribute('aria-expanded',document.body.classList.contains('filters-open'));
+}
+(function(){
+  let open=null;try{open=localStorage.getItem('fltv_filters_open')}catch(e){}
+  if(open==='1'||(open===null&&innerWidth>640))document.body.classList.add('filters-open');
+  $('filterToggle').onclick=()=>{
+    const now=document.body.classList.toggle('filters-open');
+    try{localStorage.setItem('fltv_filters_open',now?'1':'0')}catch(e){}
+    updateFilterBar();
+    if(now&&innerWidth<=640)$('q').focus({preventScroll:true});
+  };
+  updateFilterBar();
+})();
 
 function setStatus(html){statusEl.innerHTML=html||'';statusEl.classList.toggle('show',!!html)}
 
