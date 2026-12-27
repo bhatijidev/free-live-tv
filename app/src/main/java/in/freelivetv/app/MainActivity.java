@@ -367,6 +367,8 @@ public class MainActivity extends Activity {
         }
         autoLocationLabel = SOURCES[sourceIdx][0];
         cat = prefs.getString("cat", "All");
+        prefs.edit().remove("adult_pin").apply();
+        adultMode = prefs.getBoolean("age_confirmed", false) && prefs.getBoolean("adult_on", false);
         volumePercent = clamp(prefs.getInt("volumePercent", -1), -1, 200);
         pipReceiver = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
@@ -383,7 +385,7 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
         buildUi();
         updatePipParams();
-        load(SOURCES[sourceIdx][1]);
+        load(adultMode ? "categories/xxx" : SOURCES[sourceIdx][1]);
     }
 
     View makeSplash() {
@@ -770,7 +772,6 @@ public class MainActivity extends Activity {
             boolean first = true;
             public void onItemSelected(AdapterView<?> p, View v, int i, long id) {
                 if (first) { first = false; return; }
-                adultMode = false;
                 sourceIdx = i; cat = "All";
                 prefs.edit().putInt("sourceIdx", i).putString("cat", "All").apply();
                 load(SOURCES[i][1]);
@@ -996,8 +997,8 @@ public class MainActivity extends Activity {
             if (favToggleBtn != null) favToggleBtn.setTextColor(favOnly ? GOLD : TEXT);
             apply();
         });
-        adultBtn = settingRow(box, adultMode ? " Lock 18+" : " 18+ section");
-        adultBtn.setOnClickListener(v -> { if (adultMode) lockAdult(); else showAgeConfirm(); });
+        adultBtn = settingRow(box, "18+ section: " + (adultMode ? "ON" : "OFF"));
+        adultBtn.setOnClickListener(v -> { if (adultMode) lockAdult(); else if (prefs.getBoolean("age_confirmed", false)) openAdult(); else showAgeConfirm(); });
 
         settingHead(box, "Legal — public free streams only");
         Button legalBtn = settingRow(box, "Legal / Takedown / 18+ note");
@@ -1009,7 +1010,7 @@ public class MainActivity extends Activity {
                         + "and playback comes directly from the broadcaster/host server. No paywall, login or DRM bypass.\n\n"
                         + "Takedown: rights holders should contact the source project/host first so the stream is removed for everyone, "
                         + "and tell us via a GitHub issue (github.com/bhatijidev/free-live-tv/issues) — we will remove it from our list.\n\n"
-                        + "18+: the adult section is separate, locked by default, and opens only after age confirmation. "
+                        + "18+: the adult section is separate and hidden by default. Confirm your age once — it is saved on this phone, no PIN, and you are not asked again. While ON, adult channels show an 18+ badge; turn it OFF anytime in Settings. "
                         + "Adult channels stay filtered in other sources. Following your region laws is your responsibility.")
                 .setPositiveButton("Got it", null).show());
 
@@ -1025,7 +1026,7 @@ public class MainActivity extends Activity {
     }
 
     void resetSettings() {
-        // Favorites / working-offline history / 18+ PIN bacha rahega, sirf settings default
+        // Favorites / history / 18+ age confirmation bacha rahega, sirf settings default
         prefs.edit()
                 .remove("audioPreset").remove("clarityIdx").remove("sleepIdx").remove("brightIdx")
                 .remove("quality").remove("hdOnly").remove("sortAz").remove("favOnly")
@@ -1584,7 +1585,7 @@ public class MainActivity extends Activity {
         if (ovTitle != null) ovTitle.setText("  " + c.name);
         if (ovPlayBtn != null) setIcon(ovPlayBtn, "pause", Color.WHITE);
         if (overlayBar != null) { overlayBar.setVisibility(View.VISIBLE); scheduleOverlayHide(); }
-        nowMeta.setText(c.cat + (c.q.isEmpty() ? "" : " · " + c.q)
+        nowMeta.setText((isAdult(c) ? "18+ · " : "") + c.cat + (c.q.isEmpty() ? "" : " · " + c.q)
                 + (c.cat.toLowerCase().contains("radio") ? " ·  Live Radio"
                 : c.cat.contains("") ? " ·  Movie" : " · Live"));
         status.setText("Connecting to stream…");
@@ -1850,76 +1851,44 @@ public class MainActivity extends Activity {
         scheduleOverlayHide();
     }
 
-    String pinHash(String pin) {
-        int h = 0;
-        for (char c : pin.toCharArray()) h = h * 31 + c;
-        return "h" + h;
+    boolean isAdult(Channel c) {
+        String hay = (c.cat + " " + c.name).toLowerCase();
+        return hay.contains("adult") || hay.contains("xxx") || hay.contains("18+");
     }
 
-    /** 18+ section: hidden by default, age confirmation, optional PIN. */
+    /** 18+: confirm once (saved on phone), stays ON until turned OFF in Settings. No PIN. */
     void showAgeConfirm() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(20), dp(8), dp(20), dp(4));
-        TextView msg = tv("This separate section contains adult channels meant only for viewers aged 18 or older. It stays hidden and locked by default.", 14, Color.DKGRAY, false);
-        box.addView(msg);
-        CheckBox chk = new CheckBox(this);
-        chk.setText("I confirm I am 18 years or older");
-        chk.setPadding(0, dp(12), 0, dp(8));
-        box.addView(chk);
-        String saved = prefs.getString("adult_pin", null);
-        TextView pinLabel = tv(saved != null ? "Enter your 18+ PIN" :
-                "Optional: set a PIN to lock this section (leave empty for no PIN)", 13, Color.DKGRAY, false);
-        box.addView(pinLabel);
-        EditText pin = new EditText(this);
-        pin.setHint("PIN");
-        pin.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
-                | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        box.addView(pin);
-        AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle(" Adults Only (18+)")
-                .setView(box)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Enter 18+", null)
-                .create();
-        dlg.setOnShowListener(d -> {
-            Button enter = dlg.getButton(AlertDialog.BUTTON_POSITIVE);
-            enter.setEnabled(false);
-            chk.setOnCheckedChangeListener((b, on) -> enter.setEnabled(on));
-            enter.setOnClickListener(v -> {
-                String entered = pin.getText().toString().trim();
-                if (saved != null) {
-                    if (!pinHash(entered).equals(saved)) {
-                        Toast.makeText(this, "Wrong PIN", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                } else if (!entered.isEmpty()) {
-                    if (entered.length() < 4) {
-                        Toast.makeText(this, "PIN must be at least 4 digits, or leave empty", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    prefs.edit().putString("adult_pin", pinHash(entered)).apply();
-                }
-                dlg.dismiss();
-                adultMode = true; cat = "All";
-                if (adultBtn != null) {
-                    adultBtn.setText(" Lock 18+");
-                    adultBtn.setTextColor(Color.parseColor("#FF6B73"));
-                }
-                load("categories/xxx");
-                Toast.makeText(this, "18+ section open — locks again when app restarts", Toast.LENGTH_LONG).show();
-            });
-        });
-        dlg.show();
+        new AlertDialog.Builder(this)
+                .setTitle("Are you 18 or older?")
+                .setMessage("This section contains adult channels meant only for viewers aged 18 or older.\n\n"
+                        + "Confirm once — it is saved on this phone and you will not be asked again. "
+                        + "While 18+ is ON, adult channels show an 18+ badge. Turn it OFF anytime in Settings. No PIN needed.")
+                .setNegativeButton("No, I am under 18", null)
+                .setPositiveButton("Yes, I am 18+", (d, w) -> openAdult())
+                .show();
+    }
+
+    void openAdult() {
+        prefs.edit().putBoolean("age_confirmed", true).putBoolean("adult_on", true)
+                .remove("adult_pin").apply();
+        adultMode = true; cat = "All";
+        if (adultBtn != null) {
+            adultBtn.setText("18+ section: ON");
+            adultBtn.setTextColor(Color.parseColor("#FF6B73"));
+        }
+        load("categories/xxx");
+        Toast.makeText(this, "18+ is ON — stays on until you turn it OFF in Settings", Toast.LENGTH_LONG).show();
     }
 
     void lockAdult() {
         adultMode = false;
-        if (adultBtn != null) { adultBtn.setText(" 18+ section"); adultBtn.setTextColor(TEXT); }
-        if (mp != null) try { mp.pause(); } catch (Exception ignored) {}
+        prefs.edit().putBoolean("adult_on", false).apply();
+        if (adultBtn != null) { adultBtn.setText("18+ section: OFF"); adultBtn.setTextColor(TEXT); }
+        if (mp != null && current != null && isAdult(current)) try { mp.pause(); } catch (Exception ignored) {}
         cat = "All";
         prefs.edit().putString("cat", "All").apply();
         load(SOURCES[sourceIdx][1]);
+        Toast.makeText(this, "18+ is OFF", Toast.LENGTH_SHORT).show();
     }
 
     /* ---------- Aur muft legal sources + language filter + suggestions ---------- */
@@ -2459,7 +2428,7 @@ public class MainActivity extends Activity {
             row.setLayoutParams(rlp);
             LinearLayout texts = new LinearLayout(this);
             texts.setOrientation(LinearLayout.VERTICAL);
-            TextView nm = tv(c.name + (favs.contains(c.url) ? "  (Favourite)" : ""), 14, TEXT, true);
+            TextView nm = tv((isAdult(c) ? "18+  " : "") + c.name + (favs.contains(c.url) ? "  (Favourite)" : ""), 14, TEXT, true);
             nm.setSingleLine(true);
             nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
             texts.addView(nm);
@@ -2589,8 +2558,8 @@ public class MainActivity extends Activity {
                     ? Color.parseColor("#2A1220") : CARD, 14, BORDER));
             String icon = c.cat.toLowerCase().contains("radio") ? " "
                     : c.cat.contains("") ? " " : "";
-            hd.name.setText(icon + c.name);
-            hd.meta.setText(c.cat + (c.q.isEmpty() ? "" : " · " + c.q)
+            hd.name.setText((isAdult(c) ? "18+  " : "") + icon + c.name);
+            hd.meta.setText((isAdult(c) ? "18+ · " : "") + c.cat + (c.q.isEmpty() ? "" : " · " + c.q)
                     + (workingUrls.contains(c.url) ? " · Working"
                     : deadUrls.contains(c.url) ? " · Offline" : ""));
             hd.star.setVisibility(favs.contains(c.url) ? View.VISIBLE : View.GONE);
