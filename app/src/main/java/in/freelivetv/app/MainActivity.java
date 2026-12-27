@@ -156,7 +156,7 @@ public class MainActivity extends Activity {
             {"Marathi TV", "languages/mar"}, {"Gujarati TV", "languages/guj"},
             {"Malayalam TV", "languages/mal"}, {"Kannada TV", "languages/kan"},
             {"Arabic TV", "languages/ara"}, {"Spanish TV", "languages/spa"},
-            {"French TV", "languages/fra"}
+            {"French TV", "languages/fra"}, {"Bhojpuri TV", "languages/bho"}
     };
 
     final List<Channel> all = new ArrayList<>();
@@ -170,6 +170,7 @@ public class MainActivity extends Activity {
     final List<String[]> langAvail = new ArrayList<>(); // code, label, count
     final java.util.Map<String, Set<String>> langKeep = new HashMap<>();
     String currentSource = "", langCode = "all", langLabel = "All";
+    int loadGen = 0;
     Button langBtn; LinearLayout suggRow; TextView suggTitle;
     final Set<String> favs = new HashSet<>();
     final Set<String> workingUrls = new HashSet<>();
@@ -779,6 +780,8 @@ public class MainActivity extends Activity {
         favToggleBtn = smallBtn("Fav"); setIcon(favToggleBtn, "star", GOLD);
         favToggleBtn.setTextColor(favOnly ? GOLD : TEXT);
         favToggleBtn.setBackground(bg(favOnly ? Color.parseColor("#3A2E08") : CARD, 12, favOnly ? GOLD : BORDER));
+        favToggleBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(92), dp(48)));
+        ((LinearLayout.LayoutParams) favToggleBtn.getLayoutParams()).leftMargin = dp(8);
         favToggleBtn.setOnClickListener(v -> {
             favOnly = !favOnly;
             prefs.edit().putBoolean("favOnly", favOnly).apply();
@@ -792,14 +795,14 @@ public class MainActivity extends Activity {
         LinearLayout srcRow = new LinearLayout(this);
         srcRow.setOrientation(LinearLayout.HORIZONTAL);
         srcRow.setGravity(Gravity.CENTER_VERTICAL);
-        srcRow.setPadding(dp(12), dp(2), dp(12), dp(4));
+        srcRow.setPadding(dp(12), dp(4), dp(12), dp(4));
         src.setBackground(bg(CARD, 12, BORDER));
         src.setPadding(dp(10), 0, dp(6), 0);
-        srcRow.addView(src, new LinearLayout.LayoutParams(0, dp(46), 1.15f));
+        srcRow.addView(src, new LinearLayout.LayoutParams(0, dp(48), 1f));
         langBtn = smallBtn("Language: All"); setIcon(langBtn, "globe", TEXT);
         langBtn.setSingleLine(true); langBtn.setEllipsize(android.text.TextUtils.TruncateAt.END);
         langBtn.setOnClickListener(v -> showLanguageMenu());
-        LinearLayout.LayoutParams langLp = new LinearLayout.LayoutParams(0, dp(46), 1f);
+        LinearLayout.LayoutParams langLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
         langLp.leftMargin = dp(8);
         srcRow.addView(langBtn, langLp);
         body.addView(srcRow);
@@ -838,7 +841,7 @@ public class MainActivity extends Activity {
         body.addView(suggScroll);
 
         countTv = tv("Loading channels…", 12, MUTED, false);
-        countTv.setPadding(dp(14), dp(2), dp(14), dp(6));
+        countTv.setPadding(dp(12), dp(2), dp(12), dp(6));
         body.addView(countTv);
 
         list = new ListView(this);
@@ -2012,7 +2015,7 @@ public class MainActivity extends Activity {
             case "countries/in": case "ext:freetv-in":
                 return new String[][]{{"hin","Hindi"},{"eng","English"},{"pan","Punjabi"},{"ben","Bengali"},
                     {"tam","Tamil"},{"tel","Telugu"},{"mar","Marathi"},{"guj","Gujarati"},{"mal","Malayalam"},
-                    {"kan","Kannada"},{"urd","Urdu"},{"asm","Assamese"},{"ori","Odia"}};
+                    {"kan","Kannada"},{"urd","Urdu"},{"asm","Assamese"},{"ori","Odia"},{"bho","Bhojpuri"}};
             case "countries/pk": return new String[][]{{"urd","Urdu"},{"eng","English"},{"pan","Punjabi"},{"pus","Pashto"},{"snd","Sindhi"}};
             case "countries/bd": return new String[][]{{"ben","Bengali"},{"eng","English"}};
             case "countries/np": return new String[][]{{"nep","Nepali"},{"hin","Hindi"},{"eng","English"}};
@@ -2052,7 +2055,7 @@ public class MainActivity extends Activity {
             case "tel": return "Telugu"; case "mar": return "Marathi";
             case "guj": return "Gujarati"; case "mal": return "Malayalam";
             case "kan": return "Kannada"; case "ara": return "Arabic";
-            case "spa": return "Spanish"; case "fra": return "French";
+            case "spa": return "Spanish"; case "fra": return "French"; case "bho": return "Bhojpuri";
             default: return null;
         }
     }
@@ -2087,6 +2090,7 @@ public class MainActivity extends Activity {
         if (cand == null) return;
         if (langBtn != null) langBtn.setText(" Language: checking…");
         final List<Channel> base = new ArrayList<>(baseAll);
+        final int gen = loadGen;
         pool.execute(() -> {
             List<String[]> avail = new ArrayList<>();
             Map<String, Set<String>> keep = new HashMap<>();
@@ -2105,9 +2109,32 @@ public class MainActivity extends Activity {
                         }
                         langSetCache.put(cl[0], set);
                     }
+                    // Strict language: Bhojpuri is its own language, never inside Hindi
+                    Set<String> excl = new HashSet<>();
+                    if (cl[0].equals("hin")) {
+                        try {
+                            Set<String> bho = langSetCache.get("bho");
+                            if (bho == null) {
+                                HttpURLConnection bc = (HttpURLConnection) new URL(
+                                        "https://iptv-org.github.io/iptv/languages/bho.m3u").openConnection();
+                                bc.setConnectTimeout(15000); bc.setReadTimeout(30000);
+                                bc.setRequestProperty("User-Agent", "FreeLiveTV/2.0");
+                                bho = new HashSet<>();
+                                for (Channel c : parse(bc.getInputStream())) {
+                                    bho.add(c.url);
+                                    if (c.id != null && !c.id.isEmpty()) bho.add("id:" + c.id);
+                                }
+                                langSetCache.put("bho", bho);
+                            }
+                            excl = bho;
+                        } catch (Exception ignored) {}
+                    }
                     Set<String> k = new HashSet<>();
-                    for (Channel c : base)
+                    for (Channel c : base) {
+                        if (excl.contains(c.url) || (c.id != null && excl.contains("id:" + c.id))) continue;
+                        if (cl[0].equals("hin") && c.name.toLowerCase().contains("bhojpuri")) continue;
                         if (set.contains(c.url) || (c.id != null && set.contains("id:" + c.id))) k.add(c.url);
+                    }
                     if (!k.isEmpty()) {
                         avail.add(new String[]{cl[0], cl[1], String.valueOf(k.size())});
                         keep.put(cl[0], k);
@@ -2116,7 +2143,7 @@ public class MainActivity extends Activity {
             }
             avail.sort((a, b) -> Integer.parseInt(b[2]) - Integer.parseInt(a[2]));
             runOnUiThread(() -> {
-                if (!src.equals(currentSource)) return;
+                if (!src.equals(currentSource) || gen != loadGen) return;
                 langAvail.clear(); langAvail.addAll(avail);
                 langKeep.clear(); langKeep.putAll(keep);
                 if (langBtn != null) langBtn.setText(" Language: All");
@@ -2154,8 +2181,11 @@ public class MainActivity extends Activity {
                 if (c.lang != null && c.lang.split(",")[0].trim().equals(l)) all.add(c);
         } else {
             Set<String> keep = langKeep.get(code);
-            if (keep != null) for (Channel c : baseAll) if (keep.contains(c.url)) all.add(c);
-            else all.addAll(baseAll);
+            if (keep != null) {
+                Set<String> seen = new HashSet<>();
+                for (Channel c : baseAll)
+                    if (keep.contains(c.url) && seen.add(c.name + "|" + c.url)) all.add(c);
+            } // keep missing = language still loading; never show unfiltered list
         }
         if (langBtn != null) langBtn.setText(" Language: " + label);
         buildChips(); apply(); buildSuggestions();
@@ -2234,14 +2264,21 @@ public class MainActivity extends Activity {
 
     void load(String src) {
         currentSource = src;
+        loadGen++;
+        langAvail.clear(); langKeep.clear(); langCode = "all"; langLabel = "All";
+        if (langBtn != null) langBtn.setText(" Language: All");
         countTv.setText("Loading channels…");
         pool.execute(() -> {
             try {
                 List<Channel> parsed = fetchSource(src);
                 runOnUiThread(() -> {
                     if (!src.equals(currentSource)) return;
-                    baseAll.clear(); baseAll.addAll(parsed);
-                    all.clear(); all.addAll(parsed);
+                    // Dedupe so counts always match this source only
+                    List<Channel> clean = new ArrayList<>();
+                    Set<String> seen = new HashSet<>();
+                    for (Channel c : parsed) if (seen.add(c.name + "|" + c.url)) clean.add(c);
+                    baseAll.clear(); baseAll.addAll(clean);
+                    all.clear(); all.addAll(clean);
                     buildChips(); apply(); buildSuggestions();
                     updateLanguageOptions(src);
                     if (autoStartPending && !adultMode && current == null) {
@@ -2469,12 +2506,13 @@ public class MainActivity extends Activity {
         chipsRow.removeAllViews();
         for (String c : cats) {
             Button b = new Button(this);
-            b.setText(c.equals("All") ? "All" : c + "  " + counts.get(c));
+            b.setText(c.equals("All") ? "All  " + all.size() : c + "  " + counts.get(c));
+            b.setSingleLine(true); b.setMinWidth(0); b.setMinimumWidth(0);
             b.setTextSize(13); b.setAllCaps(false);
             b.setTextColor(c.equals(cat) ? Color.WHITE : TEXT);
             b.setBackground(bg(c.equals(cat) ? RED : CARD, 999, BORDER));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(42));
             lp.rightMargin = dp(8);
             b.setLayoutParams(lp);
             b.setPadding(dp(16), 0, dp(16), 0);

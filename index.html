@@ -226,7 +226,10 @@ img,video{max-width:100%}
  /* Search full row; country + language side by side; buttons 2 per row */
  .search{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
  .qwrap{grid-column:1/-1;min-width:0}
- .search input,.search select{width:100%;min-width:0;padding:11px 10px;font-size:14px;text-overflow:ellipsis}
+ .search input,.search select{width:100%;min-width:0;height:48px;padding:11px 10px;font-size:14px;text-overflow:ellipsis;box-sizing:border-box}
+ .search .btn{height:48px;box-sizing:border-box}
+ .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:12px 2px 6px}
+ .chip{flex:0 0 auto;white-space:nowrap;height:42px;box-sizing:border-box}
  #langSel{max-width:none}
  .search .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
    width:100%;min-width:0;padding:11px 6px;font-size:13px;white-space:nowrap;overflow:hidden}
@@ -451,6 +454,7 @@ header{position:relative;z-index:200;overflow:visible}
         <option value="languages/ara">Arabic TV</option>
         <option value="languages/spa">Spanish TV</option>
         <option value="languages/fra">French TV</option>
+        <option value="languages/bho">Bhojpuri TV</option>
         </optgroup>
       </select>
       <select id="langSel" title="Language filter — only languages available in this country are shown" disabled>
@@ -800,10 +804,10 @@ async function fetchSource(src){
 const LANG_NAMES={hin:'Hindi',eng:'English',urd:'Urdu',ben:'Bengali',pan:'Punjabi',tam:'Tamil',tel:'Telugu',
 mar:'Marathi',guj:'Gujarati',mal:'Malayalam',kan:'Kannada',asm:'Assamese',ori:'Odia',pus:'Pashto',snd:'Sindhi',
 nep:'Nepali',sin:'Sinhala',ara:'Arabic',spa:'Spanish',fra:'French',deu:'German',por:'Portuguese',rus:'Russian',
-zho:'Chinese',jpn:'Japanese',kor:'Korean',tur:'Turkish',ita:'Italian',fas:'Persian',cat:'Catalan',nld:'Dutch'};
+bho:'Bhojpuri',zho:'Chinese',jpn:'Japanese',kor:'Korean',tur:'Turkish',ita:'Italian',fas:'Persian',cat:'Catalan',nld:'Dutch'};
 const COUNTRY_LANGS={
- 'countries/in':['hin','eng','pan','ben','tam','tel','mar','guj','mal','kan','urd','asm','ori'],
- 'ext:freetv-in':['hin','eng','pan','ben','tam','tel','mar','guj','mal','kan','urd'],
+ 'countries/in':['hin','eng','pan','ben','tam','tel','mar','guj','mal','kan','urd','asm','ori','bho'],
+ 'ext:freetv-in':['hin','eng','pan','ben','tam','tel','mar','guj','mal','kan','urd','bho'],
  'countries/pk':['urd','eng','pan','pus','snd'],'countries/bd':['ben','eng'],
  'countries/np':['nep','hin','eng'],'countries/lk':['sin','tam','eng'],
  'countries/ae':['ara','eng','hin','urd','mal'],'countries/sa':['ara','eng','urd'],
@@ -848,8 +852,14 @@ async function updateLanguageOptions(src){
   const results=await Promise.all(cand.map(async code=>{
     try{
       const set=await languageSet(code);
+      // Strict language: Bhojpuri is its own language, never inside Hindi
+      let excl=null;
+      if(code==='hin'){try{excl=await languageSet('bho')}catch(e){}}
       let count=0;const keep=new Set();
-      baseAll.forEach(c=>{if(set.urls.has(c.url)||(c.id&&set.ids.has(c.id))){count++;keep.add(c.url)}});
+      baseAll.forEach(c=>{
+        if(excl&&(excl.urls.has(c.url)||(c.id&&excl.ids.has(c.id))))return;
+        if(code==='hin'&&/bhojpuri/i.test(c.name))return;
+        if(set.urls.has(c.url)||(c.id&&set.ids.has(c.id))){count++;keep.add(c.url)}});
       return {code,label:LANG_NAMES[code]||code,count,keep};
     }catch(e){return {code,label:LANG_NAMES[code]||code,count:0,keep:new Set()}}
   }));
@@ -866,7 +876,7 @@ function applyLanguage(code){
     all=baseAll.filter(c=>(c.lang||'').split(',')[0].trim()===l);
   }else{
     const found=langAvail.find(l=>l.code===code);
-    all=found?baseAll.filter(c=>found.keep.has(c.url)):baseAll;
+    all=found?baseAll.filter(c=>found.keep.has(c.url)):[]; // never unfiltered
   }
   buildChips();apply();buildSuggestions();
   const found=langAvail.find(l=>l.code===code);
@@ -930,8 +940,11 @@ async function load(src){
   countEl.textContent='Loading channels…';grid.innerHTML='';$('empty').style.display='none';
   setLangOptions('<option value="all"> Language: All</option>',true);
   try{
-    baseAll=await fetchSource(src);
+    const fetched=await fetchSource(src);
     if(src!==currentSource)return;
+    const seen=new Set();
+    baseAll=fetched.filter(c=>{const k=c.name+'|'+c.url;if(seen.has(k))return false;seen.add(k);return true});
+    langAvail=[];langCode='all';
     all=baseAll;
     buildChips();apply();buildSuggestions();
     updateLanguageOptions(src);
@@ -946,7 +959,7 @@ function buildChips(){
   const counts={};all.forEach(c=>counts[c.cat]=(counts[c.cat]||0)+1);
   const cats=['All',...Object.keys(counts).sort((a,b)=>counts[b]-counts[a])];
   if(!cats.includes(cat))cat='All';
-  chipsEl.innerHTML=cats.map(c=>'<button class="chip'+(c===cat?' on':'')+'" data-cat="'+c.replace(/"/g,'&quot;')+'">'+c+(c==='All'?'':' <small>'+counts[c]+'</small>')+'</button>').join('');
+  chipsEl.innerHTML=cats.map(c=>'<button class="chip'+(c===cat?' on':'')+'" data-cat="'+c.replace(/"/g,'&quot;')+'">'+c+' <small>'+(c==='All'?all.length:counts[c])+'</small></button>').join('');
   chipsEl.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;settings.cat=cat;saveSettings();buildChips();apply()});
 }
 
