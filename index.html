@@ -476,7 +476,7 @@ body:not(.filters-open) .qwrap,body:not(.filters-open) #src,body:not(.filters-op
       <button class="btn" id="favToggle"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> Favorites</button>
       <a class="btn" href="https://bhatijidev.github.io/free-live-radio/?v=20261226h" style="background:#be123c;border-color:#be123c;color:#fff" title="Listen to Live Radio"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg> Live Radio</a>
       <button class="btn" id="settingsBtn" title="All settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"></use></svg> Settings</button>
-      <a class="btn dl" href="FreeLiveTV.apk?v=20261227a" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
+      <a class="btn dl" href="FreeLiveTV.apk?v=20261227b" download title="Download the Android app — only 69 KB, more channels play on the phone"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> App Download</a>
     </div>
   </div>
 </header>
@@ -704,7 +704,7 @@ body:not(.filters-open) .qwrap,body:not(.filters-open) #src,body:not(.filters-op
   so it is removed at the source for everyone, and also tell us via a
   <a href="https://github.com/bhatijidev/free-live-tv/issues" target="_blank" rel="noopener">GitHub issue</a> — we will remove it from our list.
   The 18+ section stays hidden by default and opens only after one age confirmation, saved on this device.<br>
-   <a href="FreeLiveTV.apk?v=20261227a" download><b>Download the Android App</b></a> (only 69 KB — more channels play in the app than on the website).<br>
+   <a href="FreeLiveTV.apk?v=20261227b" download><b>Download the Android App</b></a> (only 69 KB — more channels play in the app than on the website).<br>
   Made in India · <span id="yr"></span>
 </footer>
 
@@ -717,8 +717,10 @@ let globalAll=null,globalLoading=false;
 const PAGE=72;
 const sourceCache=new Map(),langCache=new Map();
 let hdOnly=false;
-let adultMode=false;
+let adultMode=false,onlyAdult=false;
+let adultAll=null,adultLoading=false,globalAdultMode=null;
 function isAdult(c){return /adult|xxx|18\+/i.test((c.cat||'')+' '+(c.name||''))}
+function isAdultQuery(q){return ['18+','adult','xxx'].includes((q||'').trim().toLowerCase().replace(/\s+/g,''))}
 function ageBadge(c){return isAdult(c)?'<span class="age18">18+</span>':''}
 try{localStorage.removeItem('fltv_adult_pin')}catch(e){}
 function safeParse(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v==null?fallback:v}catch(e){return fallback}}
@@ -749,7 +751,7 @@ function parseM3U(text){
       cur.url=line.trim();
       // Browser can only play https streams on an https page; skip adult.
       if(cur.url.startsWith('https://')&&(adultMode||!/adult|xxx|18\+/i.test(cur.cat+' '+cur.name))){
-        cur.key=(cur.name+' '+cur.cat+' '+(cur.country||'')).toLowerCase();out.push(cur);
+        cur.key=(cur.name+' '+cur.cat+' '+(cur.country||'')+(isAdult(cur)?' 18+ adult xxx':'')).toLowerCase();out.push(cur);
       }
       cur=null;
     }
@@ -906,7 +908,7 @@ function suggVisible(){
 }
 function buildSuggestions(){
   const row=$('suggRow'),sec=$('sugg');
-  if(!suggVisible()||!baseAll.length||favOnly||$('q').value.trim()){sec.classList.remove('show');return}
+  if(!suggVisible()||!baseAll.length||favOnly||onlyAdult||$('q').value.trim()){sec.classList.remove('show');return}
   const favCats={};baseAll.forEach(c=>{if(favs.has(c.url))favCats[c.cat]=(favCats[c.cat]||0)+1});
   const history=new Set(safeParse('fltv_history',[]));
   const prefCode=langCode!=='all'?langCode:({'hi':'hin','en':'eng','ur':'urd','bn':'ben','pa':'pan','ta':'tam','te':'tel','mr':'mar','gu':'guj','ml':'mal','kn':'kan','ar':'ara','es':'spa','fr':'fra','de':'deu','pt':'por','ru':'rus','tr':'tur','zh':'zho','ja':'jpn','ko':'kor'}[(navigator.language||'en').split('-')[0]]||'eng');
@@ -973,20 +975,25 @@ function buildChips(){
   const counts={};all.forEach(c=>counts[c.cat]=(counts[c.cat]||0)+1);
   const cats=['All',...Object.keys(counts).sort((a,b)=>counts[b]-counts[a])];
   if(!cats.includes(cat))cat='All';
-  chipsEl.innerHTML=cats.map(c=>'<button class="chip'+(c===cat?' on':'')+'" data-cat="'+c.replace(/"/g,'&quot;')+'">'+c+' <small>'+(c==='All'?all.length:counts[c])+'</small></button>').join('');
-  chipsEl.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;settings.cat=cat;saveSettings();buildChips();apply()});
+  const adultCount=adultAll?adultAll.length:all.filter(isAdult).length;
+  chipsEl.innerHTML=(adultMode?'<button class="chip adult-chip'+(onlyAdult?' on':'')+'" id="onlyAdultChip">Only 18+'+(adultCount?' <small>'+adultCount+'</small>':'')+'</button>':'')+
+    cats.map(c=>'<button class="chip'+(c===cat&&!onlyAdult?' on':'')+'" data-cat="'+c.replace(/"/g,'&quot;')+'">'+c+' <small>'+(c==='All'?all.length:counts[c])+'</small></button>').join('');
+  const oa=$('onlyAdultChip');
+  if(oa)oa.onclick=()=>{onlyAdult=!onlyAdult;if(onlyAdult)ensureAdultSearch();buildChips();apply();showQDropIfOpen()};
+  chipsEl.querySelectorAll('.chip[data-cat]').forEach(b=>b.onclick=()=>{onlyAdult=false;cat=b.dataset.cat;settings.cat=cat;saveSettings();buildChips();apply()});
 }
 
 function apply(){
   const q=$('q').value.trim().toLowerCase();
   if(q.length>=2)ensureGlobalSearch();
-  view=searchPool().filter(c=>(q||cat==='All'||c.cat===cat)&&(q||!favOnly||favs.has(c.url))&&(q||!hdOnly||/720|1080|4K/.test(c.q))&&(!q||(c.key||(c.name+' '+c.cat).toLowerCase()).includes(q)));
+  if(adultMode&&(onlyAdult||q.length>=2))ensureAdultSearch();
+  view=searchPool().filter(c=>(adultMode||!isAdult(c))&&(!onlyAdult||isAdult(c))&&(q||onlyAdult||cat==='All'||c.cat===cat)&&(q||onlyAdult||!favOnly||favs.has(c.url))&&(q||onlyAdult||!hdOnly||/720|1080|4K/.test(c.q))&&(!q||(isAdultQuery(q)&&isAdult(c))||(c.key||(c.name+' '+c.cat).toLowerCase()).includes(q.replace(/\s+/g,' '))));
   const sortMode=$('sortSel').value;
   if(sortMode==='az')view.sort((a,b)=>healthRank(a)-healthRank(b)||a.name.localeCompare(b.name));
   else if(sortMode==='hd')view.sort((a,b)=>healthRank(a)-healthRank(b)||(parseInt(b.q)||0)-(parseInt(a.q)||0));
   else view.sort((a,b)=>healthRank(a)-healthRank(b));
   shown=0;grid.innerHTML='';
-  countEl.textContent=view.length+' channels'+(q?' in all countries':'')+(!q&&favOnly?' in favorites':'')+(!q&&cat!=='All'?' · '+cat:'')+(langCode!=='all'?' ·  '+((langAvail.find(l=>l.code===langCode)||{}).label||langCode):'');
+  countEl.textContent=view.length+' channels'+(onlyAdult?' · Only 18+':'')+(q?' in all countries':'')+(!q&&favOnly?' in favorites':'')+(!q&&!onlyAdult&&cat!=='All'?' · '+cat:'')+(langCode!=='all'?' ·  '+((langAvail.find(l=>l.code===langCode)||{}).label||langCode):'');
   if(!view.length)showEmpty(!q&&favOnly?'No favorites yet. Tap the star icon on any channel to save it here.':'No channel found. Try another search.');
   else $('empty').style.display='none';
   renderMore();updateFilterBar();
@@ -1014,7 +1021,7 @@ function updateFilterBar(){
   const src=$('src'),srcName=src.options[src.selectedIndex]?src.options[src.selectedIndex].text.trim():'';
   const lang=langCode!=='all'?((langAvail.find(l=>l.code===langCode)||{}).label||langCode):'';
   const q=$('q').value.trim();
-  const parts=[srcName,lang,cat!=='All'?cat:'',favOnly?'Favorites':'',q?'“'+q+'”':''].filter(Boolean);
+  const parts=[srcName,lang,onlyAdult?'Only 18+':cat!=='All'?cat:'',favOnly?'Favorites':'',q?'“'+q+'”':''].filter(Boolean);
   $('filterSum').textContent='· '+parts.join(' · ');
   $('filterToggle').setAttribute('aria-expanded',document.body.classList.contains('filters-open'));
 }
@@ -1151,20 +1158,40 @@ $('favToggle').onclick=()=>{favOnly=!favOnly;settings.favOnly=favOnly;saveSettin
 let qt,qPicks=[],qSel=-1;
 
 async function ensureGlobalSearch(){
-  if(globalAll||globalLoading||currentSource==='index')return;
+  if(globalLoading||currentSource==='index')return;
+  if(globalAll&&globalAdultMode===adultMode)return;
   globalLoading=true;
-  try{globalAll=await fetchSource('index');}catch(e){globalAll=[]}
+  try{globalAll=await fetchSource('index');globalAdultMode=adultMode}catch(e){globalAll=[]}
   globalLoading=false;
   if($('q').value.trim()){showQDrop();apply();}
 }
+async function ensureAdultSearch(){
+  if(!adultMode||adultAll||adultLoading)return;
+  adultLoading=true;
+  try{adultAll=(await fetchSource('categories/xxx')).filter(isAdult)}catch(e){adultAll=[]}
+  adultLoading=false;
+  if(!adultMode){adultAll=null;return}
+  buildChips();apply();showQDropIfOpen();
+}
+function showQDropIfOpen(){if($('qDrop').classList.contains('show'))showQDrop()}
 function searchPool(){
-  if(!$('q').value.trim()||!globalAll||!globalAll.length)return all;
-  const seen=new Set(all.map(c=>c.url));
-  return all.concat(globalAll.filter(c=>!seen.has(c.url)));
+  const q=$('q').value.trim();
+  if(!q&&!onlyAdult)return all;
+  const seen=new Set(all.map(c=>c.url));let out=all.slice();
+  if(q&&globalAll)out=out.concat(globalAll.filter(c=>!seen.has(c.url)&&seen.add(c.url)));
+  if(adultMode&&adultAll)out=out.concat(adultAll.filter(c=>!seen.has(c.url)&&seen.add(c.url)));
+  return out;
 }
 function qScore(c,q){
   const n=c.name.toLowerCase();let s=0;
   if(!q){ if(favs.has(c.url))s+=60; if(workingUrls.has(c.url))s+=40; if(/news/i.test(c.cat))s+=12; }
+  else if(isAdultQuery(q)){
+    if(!isAdult(c))return -999;
+    s+=100;
+    if(workingUrls.has(c.url))s+=22;
+    if(favs.has(c.url))s+=16;
+    if(/720|1080|4K/.test(c.q))s+=5;
+  }
   else{
     if(n===q)s+=120; else if(n.startsWith(q))s+=90;
     else if(n.split(/[^a-z0-9]+/).some(w=>w.startsWith(q)))s+=65;
@@ -1191,7 +1218,8 @@ function hideQDrop(){const d=$('qDrop');d.classList.remove('show');d.innerHTML='
 function showQDrop(){
   const q=$('q').value.trim().toLowerCase(),d=$('qDrop');
   if(q.length>=2)ensureGlobalSearch();
-  const pool=searchPool().filter(c=>adultMode||!/adult|xxx|18\+/i.test(c.cat+' '+c.name));
+  if(adultMode&&(onlyAdult||q.length>=2))ensureAdultSearch();
+  const pool=searchPool().filter(c=>(adultMode||!isAdult(c))&&(!onlyAdult||isAdult(c)));
   const scored=pool.map(c=>({c,s:qScore(c,q)})).filter(x=>x.s>-900).sort((a,b)=>b.s-a.s||a.c.name.localeCompare(b.c.name));
   const seen=new Set();qPicks=[];
   for(const {c} of scored){
@@ -1205,7 +1233,7 @@ function showQDrop(){
   d.appendChild(h);
   if(!qPicks.length){
     const e=document.createElement('div');e.className='qempty';
-    e.textContent=globalLoading?'Searching all countries…':all.length?'No channel found in any country. Try another name.':'Loading channel list…';
+    e.textContent=(globalLoading||adultLoading)?'Searching all countries…':all.length?'No channel found in any country. Try another name.':'Loading channel list…';
     d.appendChild(e);
   }
   qPicks.forEach((c,i)=>{
@@ -1552,7 +1580,7 @@ function syncAdultUI(){
   $('adultBtn').classList.toggle('on',adultMode);
 }
 function openAdult(){
-  adultMode=true;cat='All';
+  adultMode=true;onlyAdult=false;cat='All';globalAll=null;globalAdultMode=null;
   try{localStorage.setItem('fltv_age_confirmed','1');localStorage.setItem('fltv_adult_on','1');localStorage.removeItem('fltv_adult_pin')}catch(e){}
   syncAdultUI();load('categories/xxx');window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -1565,7 +1593,7 @@ $('ageCancel').onclick=()=>$('ageModal').classList.remove('show');
 $('ageModal').addEventListener('click',e=>{if(e.target.id==='ageModal')$('ageModal').classList.remove('show')});
 $('ageEnter').onclick=()=>{$('ageModal').classList.remove('show');openAdult()};
 function lockAdult(){
-  adultMode=false;
+  adultMode=false;onlyAdult=false;adultAll=null;globalAll=null;globalAdultMode=null;hideQDrop();
   try{localStorage.setItem('fltv_adult_on','0')}catch(e){}
   syncAdultUI();
   if(current&&isAdult(current)){video.pause();current=null;$('nowName').textContent='Pick a channel below';$('nowMeta').textContent='Free-to-air live streams · No sign-up'}

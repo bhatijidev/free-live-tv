@@ -162,7 +162,8 @@ public class MainActivity extends Activity {
     final List<Channel> all = new ArrayList<>();
     final List<Channel> baseAll = new ArrayList<>();
     final List<Channel> globalAll = new ArrayList<>();
-    boolean globalLoading = false;
+    final List<Channel> adultAll = new ArrayList<>();
+    boolean globalLoading = false, adultLoading = false, globalAdultMode = false;
     int suggMode = 0; // 0 auto (mobile off, big screen on), 1 on, 2 off
     final List<Channel> view = new ArrayList<>();
     final java.util.Map<String, List<Channel>> sourceCache = new HashMap<>();
@@ -180,7 +181,7 @@ public class MainActivity extends Activity {
     final Map<String, Bitmap> logoCache = new HashMap<>();
     final ExecutorService pool = Executors.newFixedThreadPool(4);
     String cat = "All";
-    boolean favOnly = false, fullscreen = false, hdOnly = false, sortAz = false, adultMode = false;
+    boolean favOnly = false, fullscreen = false, hdOnly = false, sortAz = false, adultMode = false, onlyAdult = false;
     LinearLayout overlayBar; TextView ovTitle; Button ovPlayBtn, adultBtn;
     FrameLayout playerBox; LinearLayout headerBar, nowBar; View statusBar;
     View qualityScroll, ctlScroll;
@@ -1876,6 +1877,10 @@ public class MainActivity extends Activity {
         String hay = (c.cat + " " + c.name).toLowerCase();
         return hay.contains("adult") || hay.contains("xxx") || hay.contains("18+");
     }
+    boolean isAdultQuery(String q) {
+        String n = q == null ? "" : q.trim().toLowerCase().replaceAll("\\s+", "");
+        return n.equals("18+") || n.equals("adult") || n.equals("xxx");
+    }
 
     /** 18+: confirm once (saved on phone), stays ON until turned OFF in Settings. No PIN. */
     void showAgeConfirm() {
@@ -1892,7 +1897,7 @@ public class MainActivity extends Activity {
     void openAdult() {
         prefs.edit().putBoolean("age_confirmed", true).putBoolean("adult_on", true)
                 .remove("adult_pin").apply();
-        adultMode = true; cat = "All";
+        adultMode = true; onlyAdult = false; cat = "All"; globalAll.clear();
         if (adultBtn != null) {
             adultBtn.setText("18+ section: ON");
             adultBtn.setTextColor(Color.parseColor("#FF6B73"));
@@ -1902,7 +1907,7 @@ public class MainActivity extends Activity {
     }
 
     void lockAdult() {
-        adultMode = false;
+        adultMode = false; onlyAdult = false; adultAll.clear(); globalAll.clear(); hideQDrop();
         prefs.edit().putBoolean("adult_on", false).apply();
         if (adultBtn != null) { adultBtn.setText("18+ section: OFF"); adultBtn.setTextColor(TEXT); }
         if (mp != null && current != null && isAdult(current)) try { mp.pause(); } catch (Exception ignored) {}
@@ -2188,7 +2193,7 @@ public class MainActivity extends Activity {
         suggRow.removeAllViews();
         boolean suggOn = suggMode == 1 || (suggMode == 0
                 && getResources().getConfiguration().smallestScreenWidthDp >= 600);
-        boolean show = suggOn && !all.isEmpty() && !favOnly
+        boolean show = suggOn && !all.isEmpty() && !favOnly && !onlyAdult
                 && (search == null || search.getText().toString().trim().isEmpty());
         if (suggTitle != null) suggTitle.setVisibility(show ? View.VISIBLE : View.GONE);
         if (!show) return;
@@ -2341,6 +2346,12 @@ public class MainActivity extends Activity {
             if (favs.contains(c.url)) s += 60;
             if (workingUrls.contains(c.url)) s += 40;
             if (c.cat.toLowerCase().contains("news")) s += 12;
+        } else if (isAdultQuery(q)) {
+            if (!isAdult(c)) return -999;
+            s += 100;
+            if (workingUrls.contains(c.url)) s += 22;
+            if (favs.contains(c.url)) s += 16;
+            if (c.q.contains("720") || c.q.contains("1080") || c.q.contains("4K")) s += 5;
         } else {
             if (n.equals(q)) s += 120;
             else if (n.startsWith(q)) s += 90;
@@ -2378,14 +2389,35 @@ public class MainActivity extends Activity {
     }
 
 
+    void ensureAdultSearch() {
+        if (!adultMode || adultLoading || !adultAll.isEmpty()) return;
+        adultLoading = true;
+        pool.execute(() -> {
+            try {
+                List<Channel> parsed = fetchSource("categories/xxx");
+                runOnUiThread(() -> {
+                    adultLoading = false;
+                    if (!adultMode) { adultAll.clear(); return; }
+                    adultAll.clear();
+                    for (Channel c : parsed) if (isAdult(c)) adultAll.add(c);
+                    buildChips(); apply();
+                    if (qScroll != null && qScroll.getVisibility() == View.VISIBLE) showQDrop();
+                });
+            } catch (Exception e) { adultLoading = false; }
+        });
+    }
+
     void ensureGlobalSearch() {
-        if (!globalAll.isEmpty() || globalLoading || "index".equals(currentSource)) return;
+        if (globalLoading || "index".equals(currentSource)) return;
+        if (!globalAll.isEmpty() && globalAdultMode == adultMode) return;
         globalLoading = true;
+        final boolean modeAtFetch = adultMode;
         pool.execute(() -> {
             try {
                 List<Channel> parsed = fetchSource("index");
                 runOnUiThread(() -> {
-                    globalAll.clear(); globalAll.addAll(parsed); globalLoading = false;
+                    globalAll.clear(); globalAll.addAll(parsed);
+                    globalAdultMode = modeAtFetch; globalLoading = false;
                     if (search != null && search.getText().toString().trim().length() >= 2) {
                         apply(); showQDrop();
                     }
@@ -2396,11 +2428,12 @@ public class MainActivity extends Activity {
 
     List<Channel> searchPool() {
         String q = search == null ? "" : search.getText().toString().trim();
-        if (q.length() < 2 || globalAll.isEmpty()) return all;
+        if (q.length() < 2 && !onlyAdult) return all;
         List<Channel> out = new ArrayList<>(all);
         Set<String> seen = new HashSet<>();
         for (Channel c : all) seen.add(c.url);
-        for (Channel c : globalAll) if (seen.add(c.url)) out.add(c);
+        if (q.length() >= 2) for (Channel c : globalAll) if (seen.add(c.url)) out.add(c);
+        if (adultMode) for (Channel c : adultAll) if (seen.add(c.url)) out.add(c);
         return out;
     }
 
@@ -2408,10 +2441,11 @@ public class MainActivity extends Activity {
         if (qDrop == null || search == null) return;
         String q = search.getText().toString().trim().toLowerCase();
         if (q.length() >= 2) ensureGlobalSearch();
+        if (adultMode && (onlyAdult || q.length() >= 2)) ensureAdultSearch();
         List<Channel> scored = new ArrayList<>();
         for (Channel c : searchPool()) {
-            String hay = (c.cat + " " + c.name).toLowerCase();
-            if (!adultMode && (hay.contains("adult") || hay.contains("xxx") || hay.contains("18+"))) continue;
+            if (!adultMode && isAdult(c)) continue;
+            if (onlyAdult && !isAdult(c)) continue;
             if (qScore(c, q) > -900) scored.add(c);
         }
         scored.sort((a, b) -> {
@@ -2428,11 +2462,11 @@ public class MainActivity extends Activity {
         qDrop.removeAllViews();
         TextView head = tv(q.isEmpty()
                 ? "Favourite / working — tap to play directly"
-                : "All countries — tap to play directly — " + qPicks.size() + " suggestion", 11, MUTED, true);
+                : (onlyAdult ? "Only 18+ — tap to play directly — " : "All countries — tap to play directly — ") + qPicks.size() + " suggestion", 11, MUTED, true);
         head.setPadding(dp(8), dp(4), dp(8), dp(6));
         qDrop.addView(head);
         if (qPicks.isEmpty()) {
-            TextView e = tv(all.isEmpty() ? "Loading channel list…"
+            TextView e = tv((all.isEmpty() || adultLoading) ? "Loading channel list…"
                     : "No channel found. Try another name, or change country / language.", 13, MUTED, false);
             e.setPadding(dp(8), dp(4), dp(8), dp(8));
             qDrop.addView(e);
@@ -2494,19 +2528,42 @@ public class MainActivity extends Activity {
         cats.add(0, "All");
         if (!cats.contains(cat)) cat = "All";
         chipsRow.removeAllViews();
+        if (adultMode) {
+            int adultCount = !adultAll.isEmpty() ? adultAll.size() : 0;
+            if (adultCount == 0) for (Channel c : all) if (isAdult(c)) adultCount++;
+            Button oa = new Button(this);
+            oa.setText("Only 18+" + (adultCount > 0 ? "  " + adultCount : ""));
+            oa.setSingleLine(true); oa.setMinWidth(0); oa.setMinimumWidth(0);
+            oa.setTextSize(13); oa.setAllCaps(false);
+            oa.setTextColor(Color.WHITE);
+            oa.setBackground(bg(onlyAdult ? Color.parseColor("#BE123C") : CARD, 999,
+                    onlyAdult ? Color.parseColor("#BE123C") : Color.parseColor("#7A1F33")));
+            LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(42));
+            olp.rightMargin = dp(8);
+            oa.setLayoutParams(olp);
+            oa.setPadding(dp(16), 0, dp(16), 0);
+            oa.setOnClickListener(v -> {
+                onlyAdult = !onlyAdult;
+                if (onlyAdult) ensureAdultSearch();
+                buildChips(); apply(); buildSuggestions();
+                if (qScroll != null && qScroll.getVisibility() == View.VISIBLE) showQDrop();
+            });
+            chipsRow.addView(oa);
+        }
         for (String c : cats) {
             Button b = new Button(this);
             b.setText(c.equals("All") ? "All  " + all.size() : c + "  " + counts.get(c));
             b.setSingleLine(true); b.setMinWidth(0); b.setMinimumWidth(0);
             b.setTextSize(13); b.setAllCaps(false);
-            b.setTextColor(c.equals(cat) ? Color.WHITE : TEXT);
-            b.setBackground(bg(c.equals(cat) ? RED : CARD, 999, BORDER));
+            b.setTextColor(c.equals(cat) && !onlyAdult ? Color.WHITE : TEXT);
+            b.setBackground(bg(c.equals(cat) && !onlyAdult ? RED : CARD, 999, BORDER));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, dp(42));
             lp.rightMargin = dp(8);
             b.setLayoutParams(lp);
             b.setPadding(dp(16), 0, dp(16), 0);
-            b.setOnClickListener(v -> { cat = c; prefs.edit().putString("cat", c).apply(); buildChips(); apply(); });
+            b.setOnClickListener(v -> { onlyAdult = false; cat = c; prefs.edit().putString("cat", c).apply(); buildChips(); apply(); });
             chipsRow.addView(b);
         }
     }
@@ -2514,21 +2571,25 @@ public class MainActivity extends Activity {
     void apply() {
         String q = search.getText().toString().trim().toLowerCase();
         if (q.length() >= 2) ensureGlobalSearch();
+        if (adultMode && (onlyAdult || q.length() >= 2)) ensureAdultSearch();
         view.clear();
         boolean searching = !q.isEmpty();
         for (Channel c : searchPool()) {
-            if (!searching && !cat.equals("All") && !c.cat.equals(cat)) continue;
-            if (!searching && favOnly && !favs.contains(c.url)) continue;
-            if (!searching && hdOnly && !(c.q.contains("720") || c.q.contains("1080") || c.q.contains("4K"))) continue;
-            if (!q.isEmpty() && !c.name.toLowerCase().contains(q)
+            if (!adultMode && isAdult(c)) continue;
+            if (onlyAdult && !isAdult(c)) continue;
+            if (!searching && !onlyAdult && !cat.equals("All") && !c.cat.equals(cat)) continue;
+            if (!searching && !onlyAdult && favOnly && !favs.contains(c.url)) continue;
+            if (!searching && !onlyAdult && hdOnly && !(c.q.contains("720") || c.q.contains("1080") || c.q.contains("4K"))) continue;
+            if (!q.isEmpty() && !(isAdultQuery(q) && isAdult(c))
+                    && !c.name.toLowerCase().contains(q)
                     && !c.cat.toLowerCase().contains(q)) continue;
             view.add(c);
         }
         if (sortAz) view.sort((a, b) -> healthRank(a) != healthRank(b)
                 ? healthRank(a) - healthRank(b) : a.name.compareToIgnoreCase(b.name));
         else view.sort((a, b) -> healthRank(a) - healthRank(b));
-        countTv.setText(view.size() + " channels" + (!q.isEmpty() ? " in all countries" : "") + (q.isEmpty() && favOnly ? " in favorites" : "")
-                + (q.isEmpty() && !cat.equals("All") ? " · " + cat : "")
+        countTv.setText(view.size() + " channels" + (onlyAdult ? " · Only 18+" : "") + (!q.isEmpty() ? " in all countries" : "") + (q.isEmpty() && favOnly ? " in favorites" : "")
+                + (q.isEmpty() && !onlyAdult && !cat.equals("All") ? " · " + cat : "")
                 + (!langCode.equals("all") ? " ·  " + langLabel : ""));
         adapter.notifyDataSetChanged();
         updateFilterBar();
@@ -2539,7 +2600,7 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder("Filters");
         if (sourceIdx >= 0 && sourceIdx < SOURCES.length) sb.append("  ·  ").append(SOURCES[sourceIdx][0].trim());
         if (!langCode.equals("all")) sb.append("  ·  ").append(langLabel);
-        if (!cat.equals("All")) sb.append("  ·  ").append(cat);
+        if (onlyAdult) sb.append("  ·  Only 18+"); else if (!cat.equals("All")) sb.append("  ·  ").append(cat);
         if (favOnly) sb.append("  ·  Favorites");
         String q = search == null ? "" : search.getText().toString().trim();
         if (!q.isEmpty()) sb.append("  ·  \u201C").append(q).append("\u201D");
